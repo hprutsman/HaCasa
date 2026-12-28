@@ -4,6 +4,17 @@ Besides the rooms, HaCasa Nova has a set of built-in pages. Pages that have a Ho
 
 Where a page is found is up to you, under **Settings → Pages → Extra pages**: in the **room bar** as one of the last tabs, under **More**, or **off**. Library, Music and Photos start in the room bar and only show when you have a source for them; their place is the same for the whole house, so only an administrator can change it. The others start under More.
 
+## Calendar
+
+Everyone's coming weeks on one page: a column per day, one, two or four weeks under each other, starting with this week.
+
+- **A button per calendar** shows or hides it until the page is reloaded. A calendar with the name of a person in Home Assistant shows their photo.
+- **‹ Today ›** pages through the weeks, as far ahead or back as you like.
+- An appointment that is in more than one calendar is shown once, with a dot per calendar.
+- Tap an appointment for its details, or a day for everything on it.
+
+Choose the calendars under **Settings → Connections → Calendars**. Their colours are the ones set in Home Assistant, and the week starts on the day set in your Home Assistant profile. On a phone the page is a list.
+
 ## Security
 
 ![Security](assets/screenshots/security.png)

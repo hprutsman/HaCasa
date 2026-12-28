@@ -8,7 +8,7 @@ import { relTime, vpPhone } from "./util.js";
 import { agendaCals, agendaEvents } from "./agenda-card.js";
 
 const DAY = 86400000, HOUR_PX = 44;
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };   // by calendar date: a DST day is 23 or 25 h
+export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };   // by calendar date: a DST day is 23 or 25 h
 export const CAL_COLORS = ["#7db8ff", "#f2b63a", "#8fd16a", "#c58cff", "#f27a5c", "#5fd4c8", "#ff9ecf", "#d9c27a"];   // literal: calendar colours (content)
 const THEME_COLORS = new Set("primary accent red pink purple deep-purple indigo blue light-blue cyan teal green light-green lime yellow amber orange deep-orange brown light-grey grey dark-grey blue-grey black white primary-text secondary-text disabled".split(" "));
 
@@ -26,15 +26,22 @@ function calColor(assigned, fallback) {
   if (THEME_COLORS.has(assigned)) return `var(--${assigned}-color, ${fallback})`;
   return typeof assigned === "string" && CSS.supports("color", assigned) ? assigned : fallback;
 }
-const calName = (p, cal) => p.hass.states[cal]?.attributes.friendly_name || cal.replace(/^calendar\./, "").replace(/_/g, " ");
-const hm = d => d.toLocaleTimeString(locale(), timeOpts());
-const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+/** a colour per calendar: the one chosen in Home Assistant, else one of ours. The registry is read once, again after 10 minutes */
+export function calendarColorsOf(p, cals) {
+  if (!p._calColors || Date.now() - p._calColors.at > 10 * 60000) p._calColors = { at: Date.now(), request: loadCalendarColors(p.hass), map: p._calColors?.map };
+  const c = p._calColors;
+  if (!c.watched) { c.watched = true; c.request.then(map => { c.map = map; p.requestUpdate(); }); }
+  return new Map([...cals].sort().map((id, i) => [id, calColor(c.map?.get(id), CAL_COLORS[i % CAL_COLORS.length])]));
+}
+export const calName = (p, cal) => p.hass.states[cal]?.attributes.friendly_name || cal.replace(/^calendar\./, "").replace(/_/g, " ");
+export const hm = d => d.toLocaleTimeString(locale(), timeOpts());
+export const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 /** Monday of the week that holds d */
 const monday = d => { const x = sod(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 const evKey = ev => `${ev.cal}|${ev.start.toISOString()}|${ev.summary}`;
 /** an event counts as all-day when the calendar says so or it spans a whole day or more */
-const isAllDay = ev => ev.allDay || (ev.end - ev.start) >= DAY;
-const dayLabel = d => { const today = sod(new Date()), k = Math.round((sod(d) - today) / DAY); return k === 0 ? t("Vandaag") : k === 1 ? t("Morgen") : k === -1 ? t("Gisteren") : d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }); };
+export const isAllDay = ev => ev.allDay || (ev.end - ev.start) >= DAY;
+export const dayLabel = d => { const today = sod(new Date()), k = Math.round((sod(d) - today) / DAY); return k === 0 ? t("Vandaag") : k === 1 ? t("Morgen") : k === -1 ? t("Gisteren") : d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }); };
 export const whenText = ev => isAllDay(ev)
   ? (ev.end - ev.start > DAY ? `${dayLabel(ev.start)} – ${new Date(ev.end - 1).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })}` : `${dayLabel(ev.start)} · ${t("hele dag")}`)
   : `${dayLabel(ev.start)} · ${hm(ev.start)} – ${hm(ev.end)}`;

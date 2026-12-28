@@ -141,6 +141,15 @@ function shownLights(config, areaId, lights) {
   return lights.filter(e => !config.cards?.[e.id]?.hidden && (!hid.has(e.id) || grouped.has(e.id)));
 }
 
+/** every floor for the top bar, in its order: { id, name, own (a name of its own), hidden }. Home Assistant's level decides
+ *  (lowest first) until config.floors says otherwise: [{ id, name?, hidden? }]; a floor that isn't in there yet comes after.
+ *  "_none" holds the rooms without a floor */
+export function floorList(hass, config) {
+  const cfg = config.floors || [], at = id => { const i = cfg.findIndex(x => x.id === id); return i < 0 ? cfg.length : i; };
+  const floors = Object.values(hass.floors || {}).sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name)).map(f => ({ id: f.floor_id, name: f.name }));
+  return [...floors, { id: "_none", name: t("Overig") }].map(f => { const c = cfg.find(x => x.id === f.id); return { ...f, own: c?.name || "", hidden: !!c?.hidden }; }).sort((a, b) => at(a.id) - at(b.id));
+}
+
 /** Rooms in navigation order. */
 export function buildRooms(hass, config) {
   const byArea = entitiesByArea(hass);

@@ -46,6 +46,7 @@ import { topbarPopup } from "./topbar.js";
 import { iconInput } from "./iconpicker.js";
 import { inSide, placeRow, commitAdd, isLoose, resetCard } from "./addpanel.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
+import { calDayPopup } from "./calendar-page.js";
 import { lightsPopup, weatherPopup, energyPopup, mediaPopup, agendaPopup } from "./popups2.js";
 import { securityPopup, todoPopup, airPopup, evPopup, timersPopup, gardenPopup, panelCardFields, personTravel, evReady, energyReady, gardenReady } from "./cards2.js";
 
@@ -446,6 +447,7 @@ export function renderPopup(p, pop) {
         ${pop.history === undefined || pop.history === null && !pop.loaded ? html`<div class="skel" aria-label=${t("Laden…")}><i class="tl"></i></div>` : timeline(pop.history, pop.kind)}`);
     }
     case "agenda": return agendaPopup(p, pop, UI());
+    case "calday": return calDayPopup(p, pop, UI());
     case "leaving": return leavingPopup(p, pop, UI());
     case "coversall": return coversPopup(p, pop, UI());
     case "mupl": return wrap(t("Muziek"), t("Aan playlist"), pop.item ? `${pop.item.name}${pop.item.artist ? " · " + pop.item.artist : ""}` : "", muPlaylists(p, pop.item));

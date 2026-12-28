@@ -13,7 +13,7 @@ const NOLIT = ":not(.art):not(.appart):not(.cam):not(.wxsky):not(.people):not(.s
 export const SOLID = [".pill", ".logo .mark", ".menu", ".sbtn", ".pills button", ".wx .wbar", ".wdb", ".etools button:not(.on)", ".ppills button:not(.on)", ".quick button", ".seg.pseg", ".x", ".pp",
   ".pvtags button"].join(",");
 /* the big blocks of the More pages: cards on the photo, like the room cards */
-const BLOCK = [".sblk", ".kpi", ".chart", ".sechero", ".ipbox", ".ecard .hban", ".lvside", ".pvnote", ".mvspk", ".mvwho"].join(",");   /* + the media pages' side panels */
+const BLOCK = [".sblk", ".cp", ".kpi", ".chart", ".sechero", ".ipbox", ".ecard .hban", ".lvside", ".pvnote", ".mvspk", ".mvwho"].join(",");   /* + the media pages' side panels */
 
 export const classicStyles = `
   :host(.classic){

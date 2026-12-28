@@ -25,6 +25,8 @@ import { ROOM_PHOTO, HOME_PHOTO, homeOwn, pageBg, pageMode, toKind, landPages } 
 import { QUICK_TYPES, QUICK_DOMAINS, triggerCandidates, selfUpdate } from "./features.js";
 import { headerSensorFields } from "./header-settings.js";
 import { PAGES, OVERVIEW_PAGES } from "./pages.js";
+import { floorList } from "./model.js";
+import { classMap } from "lit/directives/class-map.js";
 import { mediaCandidates, jhAccounts, jhChoice } from "./integrations/medialib.js";
 import { tmdbTest } from "./integrations/tmdb.js";
 import { muPlayers } from "./integrations/musiclib.js";
@@ -269,6 +271,9 @@ export function renderSettings(p) {
   const selected = Array.isArray(d.rooms) ? d.rooms.map(k => areas.find(a => a.id === k || a.slug === k || a.name === k)).filter(Boolean) : p.rooms.map(r => areas.find(a => a.id === r.id)).filter(Boolean);
   const rest = areas.filter(a => !selected.some(s => s.id === a.id)).sort((a, b) => a.name.localeCompare(b.name, locale()));
   const setRooms = list => set("rooms", list.map(a => a.id));
+  const floors = floorList(hass, d).filter(f => f.id !== "_none" || p.rooms.some(r => !hass.floors?.[r.floor]));
+  const setFloors = list => set("floors", list.map(f => ({ id: f.id, ...(f.own ? { name: f.own } : {}), ...(f.hidden ? { hidden: true } : {}) })));
+  const moveFloor = (i, dir) => { const l = [...floors], j = i + dir; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setFloors(l); };
   const move = (i, dir) => { const l = [...selected]; const j = i + dir; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setRooms(l); };
 
   const modes = d.modes || [], setMode = (i, k, v) => set("modes", modes.map((x, j) => j === i ? { ...x, [k]: v } : x));
@@ -347,6 +352,10 @@ export function renderSettings(p) {
       ${grp(t("Bovenbalk"), () => html`
         ${split && !admin ? nothing : field(t("Titel"), text(d.title, v => set("title", v), t("Thuis") + "."), t("linksboven in de navigatie"))}
         ${field(t("Navigatie"), html`<select @change=${e => set("navMode", e.target.value || undefined)}><option value="" ?selected=${d.navMode !== "floors"}>${t("per kamer")}</option><option value="floors" ?selected=${d.navMode === "floors"}>${t("per verdieping, kamers in een uitklapmenu")}</option></select>`, Object.keys(hass.floors || {}).length ? t("verdiepingen komen uit Home Assistant (Instellingen › Ruimtes)") : t("nog geen verdiepingen in Home Assistant: maak ze aan bij Instellingen › Ruimtes"))}
+        ${d.navMode === "floors" && floors.length > 1 ? html`${fdiv(t("Verdiepingen in de navigatie"), html`<span class="sval">${t("{n} zichtbaar · volgorde = navigatie", { n: floors.filter(f => !f.hidden).length })}</span>`, t("sleep ze in je eigen volgorde, geef ze een andere naam of verberg er een; Home Assistant verandert niet mee"))}
+        <ul class="rooms" data-drag>${floors.map((f, i) => html`<li class=${classMap({ on: !f.hidden, drag: p.roomDrag === "f:" + f.id })} data-k=${f.id}><span class="grip" title=${t("Sleep om te verplaatsen")} @pointerdown=${ev => dragRows(ev, f.id, order => { p.roomDrag = "f:" + f.id; setFloors(order.map(id => floors.find(x => x.id === id))); }, order => { p.roomDrag = null; setFloors(order.map(id => floors.find(x => x.id === id))); })}><ha-icon icon="mdi:drag"></ha-icon></span><span>${text(f.own, v => setFloors(floors.map(x => x === f ? { ...x, own: v } : x)), f.name)}</span>
+          <button title=${t("Omhoog")} @click=${() => moveFloor(i, -1)}>↑</button><button title=${t("Omlaag")} @click=${() => moveFloor(i, 1)}>↓</button>
+          <button title=${f.hidden ? t("Tonen") : t("Verbergen")} @click=${() => setFloors(floors.map(x => x === f ? { ...x, hidden: !f.hidden } : x))}>${f.hidden ? "+" : "×"}</button></li>`)}</ul>` : nothing}
         ${!Array.isArray(d.rooms) ? field(t("Maximum"), number(d.maxRooms, v => set("maxRooms", v || undefined)), t("alleen in de automatische stand: leeg = alle ruimtes met apparaten (3.0 stopte stil bij 9)")) : nothing}
         ${fdiv(t("Kamers in de navigatie"), html`<span class="sval">${d.dyn?.activeRooms?.on ? t("{n} zichtbaar · volgorde volgt wat er aan staat", { n: selected.length }) : t("{n} zichtbaar · volgorde = navigatie", { n: selected.length })}</span>`, t("welke kamers in het midden staan en in welke volgorde; ook de kamerpagina's"))}
         <ul class="rooms" data-drag>

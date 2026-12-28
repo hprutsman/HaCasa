@@ -18,7 +18,7 @@ import { liveLayer, dimOf, blurOf, washOf, flatWash } from "./livephoto.js";
 import { ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
 import { situationOf, orderBySituation, nightShown, nightAlert } from "./situation.js";
 import { warningItem } from "./weather-info.js";
-import { buildRooms, buildHome, name } from "./model.js";
+import { buildRooms, buildHome, name, floorList } from "./model.js";
 import { activeFirst } from "./active.js";
 import { dynPage, usualOrder, logUse, roomLabel, followTick, forgotItems } from "./dynamic.js";
 import { lightCard, switchCard, mediaCard, coverCard, climateCard, sensorCard, stripCard, fanCard, lockCard, vacuumCard, humidifierCard, roomScenesCard, roomCameraCard, applianceCard, templateCard, homeCards, condText, condIcon, condSvg, wasteSentence, ico, wxExpect, groupCard, condHidden, valueCard, addedCard, templateInstances, templateInstance } from "./cards.js";
@@ -84,7 +84,7 @@ const eventWhenShort = ev => {
   return allDay ? (day || t("hele dag")) : day ? `${day} ${time}` : time;
 };
 /** built-in pages with a backdrop of their own (styles.js .bg.plain.pk-…) */
-const PAGE_BG = ["sensoren", "energie", "beveiliging", "systeem", "automatiseringen"];
+const PAGE_BG = ["agenda", "sensoren", "energie", "beveiliging", "systeem", "automatiseringen"];
 const BUILD = Math.floor(Date.now() / 3600000).toString(36);   // changes every hour: replaced photos show up after a reload
 import FONT_FACES from "hcn:font";   // Hanken Grotesk, bundled (#145)
 const SYSTEM_FONT = "system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif";
@@ -1035,12 +1035,10 @@ class HacasaNova extends LitElement {
     }).filter(Boolean);
   }
 
-  /** rooms grouped by HA floor (floor registry, lowest level first); rooms without a floor go last under "Overig" */
+  /** rooms grouped by floor, in the order of the settings (floorList); rooms without a floor go under "Overig". Hidden floors are left out */
   get floorGroups() {
-    const floors = Object.values(this.hass.floors || {}).sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name));
-    const groups = floors.map(f => ({ id: f.floor_id, name: f.name, rooms: this.rooms.filter(r => r.floor === f.floor_id) })).filter(g => g.rooms.length);
-    const rest = this.rooms.filter(r => !groups.some(g => g.rooms.includes(r)));
-    return rest.length ? [...groups, { id: "_none", name: t("Overig"), rooms: rest }] : groups;
+    const known = this.hass.floors || {};
+    return floorList(this.hass, this.config).map(f => ({ ...f, name: f.own || f.name, rooms: this.rooms.filter(r => (known[r.floor] ? r.floor : "_none") === f.id) })).filter(g => g.rooms.length && !g.hidden);
   }
   floorOf(room) { return room ? (this.floorGroups.find(g => g.rooms.includes(room))?.id ?? null) : null; }
   /** phones and tablets: glass pill at the bottom (home · rooms · more) plus a detached search button; the rooms tab opens the room sheet (renderLinks) above it */
@@ -1155,7 +1153,7 @@ class HacasaNova extends LitElement {
         <div class="dver">HaCasa Nova ${VERSION}</div>`;
     }
     const gar = this.drawer || vpPhone() ? nothing : festGarland(this);
-    if (groups.length < 2) return html`<div class="links pill">${homeLink}${gar}
+    if (groups.length < 2 && !(this.config.navMode === "floors" && this.config.floors?.some(f => f.hidden))) return html`<div class="links pill">${homeLink}${gar}
       <div class="rl">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => this.go(r)}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}
         <div class=${classMap({ fl: true, ovf: true, open: this.navFloor === "ovf" })} @mouseleave=${() => { if (this.navFloor === "ovf") this.navFloor = null; }}>
           <a @click=${() => { this.navFloor = this.navFloor === "ovf" ? null : "ovf"; }}><b class="cnt"></b><ha-icon icon="mdi:chevron-down"></ha-icon></a>

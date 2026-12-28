@@ -11,6 +11,7 @@ import { name, deviceName } from "./model.js";
 import { pendingUpdates, installUpdate } from "./features.js";
 import { pickNet, netCard, etaText } from "./extras3.js";
 import { enCfg } from "./cards2.js";
+import { calendarPage } from "./calendar-page.js";
 import { labPages, labUrls, labPage } from "./lab.js";
 import { MEDIA_PAGE } from "./integrations/medialib.js";
 import { MUSIC_PAGE } from "./integrations/musiclib.js";
@@ -18,6 +19,7 @@ import { PHOTO_PAGE } from "./integrations/photolib.js";
 
 export const PAGES = {
   ...labPages,
+  agenda: { label: t("Agenda"), sub: t("de komende weken van iedereen"), icon: "mdi:calendar-month-outline", ha: "/calendar" },
   automatiseringen: { label: t("Automatiseringen"), sub: t("aan, uit en fouten"), icon: "mdi:robot-outline", ha: "/config/automation/dashboard" },
   sensoren: { label: t("Sensoren"), sub: t("batterijen, updates, per ruimte"), icon: "mdi:radar", ha: "/config/entities" },
   energie: { label: t("Energie"), sub: t("verbruik en opwek"), icon: "mdi:lightning-bolt-outline", ha: "/energy" },
@@ -33,7 +35,7 @@ export const PAGES = {
  *  (room: a title block and the cards for the strip). A function, so the list is read at render time */
 export const LIB_PAGES = () => [MEDIA_PAGE, MUSIC_PAGE, PHOTO_PAGE];
 /** the overview pages one can move into the room bar or switch off (Settings → Pages → Extra pages); default under More */
-export const OVERVIEW_PAGES = ["sensoren", "energie", "beveiliging", "automatiseringen", "systeem"];
+export const OVERVIEW_PAGES = ["agenda", "sensoren", "energie", "beveiliging", "automatiseringen", "systeem"];
 export const pageMode = (p, key) => OVERVIEW_PAGES.includes(key) ? p.config?.pageModes?.[key] || "more" : "more";
 /** a library page that is not shown under More: nothing to show, or already in the room bar */
 export const libHidden = (p, key) => { const lp = LIB_PAGES().find(x => x.key === key); return pageMode(p, key) !== "more" || (!!lp && (!lp.ready(p) || lp.inBar(p))); };
@@ -49,7 +51,7 @@ const card = (p, { n, s, lbl = "", icon, on = false, dim = false, tap = null, ho
 export function renderPage(p, key) {
   if (key in labPages) return labPage(p, key);
   const def = PAGES[key];
-  const page = { automatiseringen: automations, sensoren: sensors, energie: energy, beveiliging: security, systeem: system }[key](p);
+  const page = { agenda: calendarPage, automatiseringen: automations, sensoren: sensors, energie: energy, beveiliging: security, systeem: system }[key](p);
   return html`<section class="page">
     <header class="phead">
       <div><div class="peb">${t("Meer")}<i class="dt"></i>${page.sub}</div><h1>${t(def.label)}</h1>${page.head || nothing}</div>
@@ -425,7 +427,7 @@ export const PAGE_ALIAS = { cameras: "beveiliging" };
 /** built-in pages live under /<panel>/-/<name> (#147): a room's address is a slug, which never is "-", so a room called
     "Cameras" or "Energie" can't collide with a page any more. The names in the address are English; the Dutch keys
     (which the settings use) and the old addresses without "-" keep working, as long as no room has that name */
-export const PAGE_URL = { ...labUrls, automatiseringen: "automations", sensoren: "sensors", energie: "energy", beveiliging: "security", systeem: "system", mediatheek: "media", muziek: "music", fotos: "photos", instellingen: "settings" };
+export const PAGE_URL = { ...labUrls, agenda: "calendar", automatiseringen: "automations", sensoren: "sensors", energie: "energy", beveiliging: "security", systeem: "system", mediatheek: "media", muziek: "music", fotos: "photos", instellingen: "settings" };
 const FROM_URL = Object.fromEntries(Object.entries(PAGE_URL).map(([k, v]) => [v, k]));
 /** the page key for a name in an address: English, Dutch or an old alias; null when it is no page */
 export const pageKey = name => { const k = FROM_URL[name] || PAGE_ALIAS[name] || name; return PAGES[k] || k === "instellingen" ? k : null; };
