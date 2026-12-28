@@ -139,6 +139,7 @@ export const motionStyles = `
   .seg.pseg{position:relative}
   .seg.pseg>button{position:relative;z-index:1}
   .seg.pseg>button.on{background:transparent;color:var(--hc-ink-inverse);border-color:transparent}
+  :host(.still) .seg.pseg>button.on{background:var(--hc-accent);color:var(--hc-on-accent)}   /* animations off: there is no highlight behind it */
   .seg.pseg>i.hl{position:absolute;left:0;top:0;border-radius:999px;background:var(--hc-accent);opacity:0;transition:left .3s var(--ease),top .3s var(--ease),width .3s var(--ease),opacity .2s;pointer-events:none;z-index:0}
 
   /* phone tabs: the active one grows and reveals its label instead of snapping */
@@ -169,4 +170,5 @@ export const motionStyles = `
   /* reduced motion: the OS setting or the Animations switch in Appearance */
   :host(.still) *,:host(.still) *::before,:host(.still) *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   :host(.still) .bg{animation:none}
+  :host(.still) .links,:host(.still) .links *{transition:none!important}   /* fitRooms() measures right after it changes them: even a .01ms transition still gives the old width */
 `;
