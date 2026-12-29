@@ -80,11 +80,11 @@ const timeSelect = (v, on) => html`<input type="time" class="ltime" aria-label=$
  *  called, placeholder: what is shown then, clear: what removing the one photo changes, def: the tile of the default,
  *  live: the editor for lights and effects, abs: the photo is a background from HaCasa, tryAt: which page the preview
  *  tries a landscape on (land-settings.js) */
-export function bgEditor(p, { d, upd, pick, mode, modes, setMode = k => upd({ bgMode: k }), none, placeholder = "", clear = { image: undefined }, def, live, abs = false, tryAt }) {
+export function bgEditor(p, { d, upd, pick, mode, modes, setMode = k => upd({ bgMode: k }), none, placeholder = "", clear = { image: undefined }, def, live, abs = false, tryAt, defSub }) {
   const times = d.times || [];
   const setTimes = list => upd({ times: list.length ? list : undefined }), patch = (i, k, v) => setTimes(times.map((x, j) => j === i ? { ...x, [k]: v || undefined } : x));
   const names = { default: t("Standaard"), one: t("Eén foto"), land: t("Landschap"), daynight: t("Dag en nacht"), time: t("Per tijdstip"), live: t("Licht en effecten") };
-  const sub = { default: t("volgt de standaardachtergrond uit Instellingen → Pagina's"), one: t("altijd dezelfde foto"), land: t("een levend landschap: de zon, de maan en het weer zijn die van bij jou thuis"), daynight: t("twee foto's: overdag en 's nachts, of licht en donker"),
+  const sub = { default: defSub || t("volgt de standaardachtergrond uit Instellingen → Pagina's"), one: t("altijd dezelfde foto"), land: t("een levend landschap: de zon, de maan en het weer zijn die van bij jou thuis"), daynight: t("twee foto's: overdag en 's nachts, of licht en donker"),
     time: t("een andere foto per moment van de dag"), live: t("de foto komt tot leven: een tweede foto met de lampen aan en effecten bij apparaten") }[mode];
   const ph = (k, hint = placeholder, rm = { [k]: undefined }) => photoField(p, d[k], () => upd(rm), hint, () => pick(d[k], id => ({ [k]: id })), none);
   const sun = p.hass?.states["sun.sun"];

@@ -2,7 +2,7 @@
 
 Besides the rooms, HaCasa Nova has a set of built-in pages. Pages that have a Home Assistant counterpart have an **Open in Home Assistant** button top right.
 
-Where a page is found is up to you, under **Settings → Pages → Extra pages**: in the **room bar** as one of the last tabs, under **More**, or **off**. Library, Music and Photos start in the room bar and only show when you have a source for them; their place is the same for the whole house, so only an administrator can change it. The others start under More.
+Where a page is found is up to you, under **Settings → Pages → Extra pages**: in the **room bar** as one of the last tabs, under **More**, or **off**. Library, Music and Photos start in the room bar and only show when you have a source for them; their place is the same for the whole house, so only an administrator can change it. The others start under More. When the room bar is full, a page you put there yourself stays and the last rooms go under "+N".
 
 ## Calendar
 
@@ -13,7 +13,9 @@ Everyone's coming weeks on one page: a column per day, one, two or four weeks un
 - An appointment that is in more than one calendar is shown once, with a dot per calendar.
 - Tap an appointment for its details, or a day for everything on it.
 
-Choose the calendars under **Settings → Connections → Calendars**. Their colours are the ones set in Home Assistant, and the week starts on the day set in your Home Assistant profile. On a phone the page is a list.
+Choose the calendars under **Settings → Connections → Calendars**, and drag them into the order you want for the buttons. Their colours are the ones set in Home Assistant, and the week starts on the day set in your Home Assistant profile. On a phone the page is a list.
+
+The page can have a **background** of its own, under **Settings → Pages → Calendar background**: one photo, a landscape, day and night, or by time of day, with the same [brightness, blur and overlay](photos.md#brightness-blur-crop-and-overlay) as a room.
 
 ## Security
 

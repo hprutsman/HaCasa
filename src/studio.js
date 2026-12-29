@@ -222,14 +222,15 @@ export function syncPreview(p) {
   if (pv.style.width !== W + "px") pv.style.width = W + "px";   // one by one: the panel keeps values of its own in this style (the card size, the clouds of sky.js)
   if (pv.style.height !== H + "px") pv.style.height = H + "px";
   const key = studioKey(p), room = key === "home" ? null : p.rooms.find(r => r.id === key);
-  if (p._pvRouteKey !== key + "|" + (p.route?.prefix || "")) { p._pvRouteKey = key + "|" + (p.route?.prefix || ""); p._pvRoute = { prefix: p.route?.prefix || "", path: room ? "/" + encodeURIComponent(room.slug) : "/" }; }
+  const cal = p.stab === "rooms" && !p.spage && !p.sadd && p.sgrpOpen === "rooms|" + t("Achtergrond van de agenda"), rk = (cal ? "-/agenda" : key) + "|" + (p.route?.prefix || "");   // the calendar's background is being picked: show that page
+  if (p._pvRouteKey !== rk) { p._pvRouteKey = rk; p._pvRoute = { prefix: p.route?.prefix || "", path: cal ? "/-/agenda" : room ? "/" + encodeURIComponent(room.slug) : "/" }; }
   if (pv.editOrder && (pv.editKey !== key || pv.edit === !!p.pvLive)) pv.editOrder = null;   // another page, or Preview and back: the order of right now again
   // a card being added stands on the page already: the preview runs on the settings as they would be with it (addpanel.js)
   const tr = addTrial(p), mark = markOf(p, tr), mk = mark ? [mark.page, mark.key, mark.tag, mark.ghost, mark.sel, p.sadd?.adding?.at, p.pvDev].join("|") : "";
   if (tr?.config && pv.config !== tr.config && !pv.editDrag) pv.editOrder = null;
   Object.assign(pv, { hass: p.hass, panel: p.panel, narrow: p.narrow, route: p._pvRoute, config: tr?.config || p.draft || p.rawConfig,   // the preview puts the look of the device picked above it on top (panel.js: config)
     userConfig: p.userConfig, now: p.now,
-    notifications: p.notifications, events: p.events, cardEvents: p.cardEvents, birthdayEvents: p.birthdayEvents, wx: p.wx, templates: tr?.templates || p.templates, edit: !p.pvLive, editKey: key });
+    notifications: p.notifications, events: p.events, cardEvents: p.cardEvents, birthdayEvents: p.birthdayEvents, wx: p.wx, templates: tr?.templates || p.templates, edit: !p.pvLive && !cal, editKey: key });
   pv.classList.toggle("phed", !!p._phEdit);
   pv._mark = mark; pv.classList.toggle("marked", phone && !!mark);   // on a phone the sheet covers the cards: the title makes room, so the card shows above it
   if (pv._markKey !== mk) { pv._markKey = mk; pv.requestUpdate(); if (tr || mark?.sel) pv.updateComplete.then(() => { const low = () => phone ? p.renderRoot.querySelector(".studio .spanel")?.getBoundingClientRect().top ?? innerHeight : 0; learnKey(p, pv, tr); showMark(pv, s, low()); setTimeout(() => showMark(pv, s, low()), 600); }); }   // again when the row has settled: a card that just came or went stops a scroll halfway

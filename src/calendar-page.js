@@ -130,6 +130,9 @@ export const calendarPageStyles = `
   .cpcals button img{width:24px;height:24px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c)}
   .cp{margin-top:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--hc-fill-2);box-shadow:var(--hc-highlight);backdrop-filter:blur(var(--hc-blur)) saturate(1.2);-webkit-backdrop-filter:blur(var(--hc-blur)) saturate(1.2);overflow:hidden;transition:opacity .2s}
   .cp.wait{opacity:.5}
+  /* over a background of its own the glass blurs the photo, as the cards of a room do: that needs the page without its mask (a mask keeps what lies behind the page out of reach) */
+  .bg:not(.plain,.out)~.page:has(.cpcals,.cp,.cpl){-webkit-mask-image:none;mask-image:none}
+  .bg:not(.plain,.out)~.page .cpl .cpe{backdrop-filter:blur(var(--hc-blur));-webkit-backdrop-filter:blur(var(--hc-blur))}
   .cph{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .cph span{padding:10px 6px;text-align:center;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--fg-3);overflow:hidden;text-overflow:ellipsis}
   .cpw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;min-height:max(110px,calc((100dvh - 430px) / var(--w)));border-top:1px solid var(--line)}

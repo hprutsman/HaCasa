@@ -2242,6 +2242,6 @@ export default {
   "Aan de slag": "Get started",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} is installed, but this browser holds on to the old version. Clear the cache of the browser or the app.",
   "Bijgewerkt naar HaCasa Nova {v}": "Updated to HaCasa Nova {v}",
-  "{n} week": "{n} week", "{n} weken": "{n} weeks", "de komende weken van iedereen": "everyone's coming weeks", "Kies ze bij Instellingen → Verbindingen → Agenda's": "Choose them under Settings → Connections → Calendars", "Hele dag bekijken": "See the whole day",
+  "{n} week": "{n} week", "{n} weken": "{n} weeks", "de komende weken van iedereen": "everyone's coming weeks", "Kies ze bij Instellingen → Verbindingen → Agenda's": "Choose them under Settings → Connections → Calendars", "Hele dag bekijken": "See the whole day", "Achtergrond van de agenda": "Calendar background", "alleen voor de agendapagina": "only for the calendar page", "de rustige achtergrond van de ingebouwde pagina's": "the plain backdrop of the built-in pages", "sleep ze in je eigen volgorde, die geldt ook voor de knoppen op de agendapagina": "drag them into your own order, which the buttons on the calendar page follow too",
   "Verdiepingen in de navigatie": "Floors in the navigation", "sleep ze in je eigen volgorde, geef ze een andere naam of verberg er een; Home Assistant verandert niet mee": "drag them into your own order, rename one or hide it; nothing changes in Home Assistant",
 };

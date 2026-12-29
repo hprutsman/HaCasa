@@ -207,7 +207,7 @@ A live snapshot that refreshes every few seconds without flicker; tap for the st
 </figure>
 <figure markdown>
 ![Agenda card](assets/cards/agenda.webp)
-<figcaption>Calendar: the next events; the popup is a week grid</figcaption>
+<figcaption>Calendar: the next events; hold it for a popup with a week grid</figcaption>
 </figure>
 <figure markdown>
 ![Scenes card](assets/cards/scenes.webp)
@@ -246,6 +246,8 @@ Tap the card for the [forecast](extras.md#weather).
 Each calendar card chooses **its own calendars**, in its card settings. **Settings → Connections → Calendars** is the default for all of them: a card can hide one of those, or show one you left out there.
 
 You can put more than one calendar card on the home page, for example one for work and one for the family.
+
+Tap the card for the [calendar page](pages.md#calendar), hold it for the week popup. A card with a calendar that is not on that page, or with the page switched off, opens the popup on a tap too.
 
 ### Waste
 

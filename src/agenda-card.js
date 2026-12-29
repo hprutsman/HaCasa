@@ -38,7 +38,9 @@ export function wantedCalendars(p) {
 export function agendaCard(p, key = "agenda") {
   const cfg = cardCfg(p, key), evs = agendaEvents(p, key), none = !agendaCals(p, key).length;
   const ev = nextEvent(evs), later = evs.filter(x => x !== ev && x.end > new Date()).slice(0, 2);
-  return html`<div class=${classMap({ card: true, hassub: later.length > 0 })} ${pressDir(p, { tap: () => p.openPopup({ type: "agenda", key }) })}>
+  // a tap opens the calendar page, holding it the week popup (with the card's settings). With the page off, or a calendar on the card that the page doesn't show, a tap opens the popup too
+  const week = () => p.openPopup({ type: "agenda", key }), toPage = p.config.pageModes?.agenda !== "off" && !none && agendaCals(p, key).every(id => p.home.calendars.includes(id));
+  return html`<div class=${classMap({ card: true, hassub: later.length > 0 })} ${pressDir(p, { tap: toPage ? () => p.goPath("__agenda__") : week, hold: week })}>
     <div class="i">${uico(cfg.icon, "mdi:calendar-blank-outline", "calendar")}</div>
     ${cfg.name && !later.length ? html`<div class="c">${cfg.name}</div>` : nothing}
     <div class="n">${ev ? ev.summary : t("Niets gepland")}</div><div class="s">${ev ? html`${cfg.name && later.length ? html`${cfg.name}${dot()}` : nothing}${eventWhen(ev)}` : none ? t("Geen agenda gekozen") : t("vandaag en morgen")}</div>

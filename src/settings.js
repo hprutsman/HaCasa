@@ -12,7 +12,7 @@ import { t, locale, LANGUAGES, timeOpts } from "./i18n.js";
 import { attentionSettings } from "./attention-settings.js";
 import { html, nothing } from "lit";
 import { labLook } from "./lab.js";
-import { LOOK_KINDS, lookKind, withLook, lookPatch, lookReset, hasOwn } from "./looks.js";
+import { LOOK_KINDS, lookKind, withLook, lookPatch, lookPagePatch, lookReset, hasOwn } from "./looks.js";
 import { domain, slug, roomSlug, SUFFIX, VERSION, labelClick } from "./util.js";
 import { topbarFields } from "./topbar.js";
 import { pagePanel } from "./popups.js";
@@ -21,7 +21,7 @@ import { bgEditor, bgLookFields, bgMoveField, washFields } from "./livephoto.js"
 import { isAbstract } from "./abstract.js";
 import { isLand } from "./saver-land.js";
 import { planesReady, planesCfg, distText } from "./planes.js";
-import { ROOM_PHOTO, HOME_PHOTO, homeOwn, pageBg, pageMode, toKind, landPages } from "./pagebg.js";
+import { ROOM_PHOTO, HOME_PHOTO, homeOwn, pageBg, pageMode, toKind, landPages, BG_KEYS, defaultBg } from "./pagebg.js";
 import { QUICK_TYPES, QUICK_DOMAINS, triggerCandidates, selfUpdate } from "./features.js";
 import { headerSensorFields } from "./header-settings.js";
 import { PAGES, OVERVIEW_PAGES } from "./pages.js";
@@ -280,6 +280,10 @@ export function renderSettings(p) {
   const more = d.more || [], setMore = (i, k, v) => set("more", more.map((x, j) => j === i ? { ...x, [k]: v } : x));
   const quick = d.home?.quick || [], setQuick = (i, k, v) => setHome("quick", quick.map((x, j) => j === i ? { ...x, [k]: v } : x));
   const calendars = ofDomains(hass, "calendar");
+  // the chosen calendars in their own order (every one of them until something is chosen) + the rest; one that Home Assistant doesn't know right now stays chosen
+  const calOn = Array.isArray(d.home?.calendars) ? d.home.calendars.map(id => calendars.find(c => c.entity_id === id)).filter(Boolean) : Object.keys(hass.states).map(id => calendars.find(c => c.entity_id === id)).filter(Boolean), calRest = calendars.filter(c => !calOn.includes(c));
+  const setCals = ids => setHome("calendars", [...ids, ...(d.home?.calendars || []).filter(id => !calendars.some(c => c.entity_id === id))]);
+  const moveCal = (i, dir) => { const l = calOn.map(c => c.entity_id), j = i + dir; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setCals(l); };
   const motion = p.rooms.flatMap(r => r.ents.motion.map(e => ({ ...e.state, entity_id: e.id, room: r })));
 
   const base = p.baseConfig || p.config, dirty = stripped(d) !== stripped(base), side = !!p.studio, nChg = dirty ? Math.max(1, diffList(d, base).length) : 0;
@@ -324,6 +328,23 @@ export function renderSettings(p) {
   const lk = lookFor(p), ld = lk ? withLook(d, lk) : d;
   const lset = lk ? (k, v) => setAll(lookPatch(d, lk, { [k]: v })) : set, lsetAll = lk ? patch => setAll(lookPatch(d, lk, patch)) : setAll;
   const scopeRow = () => lookScope(p);
+  /** the background of the calendar page: the same choices as a room's, but without one of its own it keeps the plain backdrop of the built-in pages */
+  const calBg = () => {
+    const key = "agenda", b = ld.pages?.[key] || {}, mode = pageMode(b), base = defaultBg(ld), here = lk && hasOwn(d, lk, ["pages:" + key]);
+    const upd = patch => { const n = Object.fromEntries(Object.entries({ ...b, ...patch }).filter(([, v]) => v !== undefined));
+      if (lk) { setAll(lookPagePatch(d, lk, key, n)); return; }
+      const pages = { ...(d.pages || {}) }; if (Object.keys(n).length) pages[key] = n; else delete pages[key]; set("pages", pages); };
+    const tl = (b.times || []).filter(x => x.image).map(x => x.image), imgs = (mode === "time" ? tl : mode === "daynight" ? [b.image, b.imageNight] : [b.image]).filter(Boolean);
+    const mem = p._bgKindCal || (p._bgKindCal = {});   // what was picked comes back with its kind, also after the standard one
+    const setMode = k => { if (mode !== "default") mem.all = Object.fromEntries(BG_KEYS.map(x => [x, b[x]])); upd(k === "default" ? Object.fromEntries(BG_KEYS.map(x => [x, undefined])) : { ...(mode === "default" ? mem.all : {}), ...toKind(mem, mode === "default" ? mem.all || {} : b, k) }); };
+    return html`<div class="popup pinline bgdef"><div class="ptab">
+      ${lk ? html`<div class="form"><div class="f"><span>${t("Op {kind}", { kind: kindName(lk) })}<small>${t("wat je hieronder kiest, geldt alleen op {kind}", { kind: kindName(lk) })}</small></span>${here ? html`<button @click=${() => setAll(lookReset(d, lk, ["pages:" + key]))}>${t("Zoals alle apparaten")}</button>` : html`<span class="sval">${t("zoals alle apparaten")}</span>`}</div></div>` : nothing}
+      ${bgEditor(p, { d: b, upd, mode, modes: ["default", "one", "land", "daynight", "time"], setMode, none: t("Nog geen foto"), clear: { image: undefined, bgMode: undefined }, defSub: t("de rustige achtergrond van de ingebouwde pagina's"), def: html`<span class="sval">${t("Standaard")}</span>`,
+        pick: (cur, fn) => p.openPopup({ type: "photopick", cur, pick: id => { upd(fn(id)); p.popup = null; } }) })}
+      ${imgs.length ? html`<div class="form">${imgs.some(isAbstract) ? bgMoveField(p, b, upd, undefined, imgs.some(isLand)) : nothing}
+        ${imgs.every(x => isAbstract(x) && !isLand(x)) ? nothing : bgLookFields(p, b, upd, { base, cropBase: null, crop: !imgs.every(isAbstract), live: key })}${washFields(p, b, upd, { base, live: key })}</div>` : nothing}
+    </div></div>`;
+  };
   /** next to a setting this kind has of its own: back to what all devices have */
   const lmark = keys => lk && hasOwn(d, lk, keys) ? html`<button class="lkown" title=${t("Eigen op {kind}: terug naar alle apparaten", { kind: kindName(lk) })} aria-label=${t("Eigen op {kind}: terug naar alle apparaten", { kind: kindName(lk) })} @click=${e => { e.preventDefault(); e.stopPropagation(); setAll(lookReset(d, lk, keys)); }}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing;
   const LMARK = { [t("Thema")]: ["theme", "themeCss", "themeKeep"], [t("Kleurmodus")]: ["themeMode"], [t("Weerspiegeling")]: ["reflect", "noReflect"], [t("Lettertype")]: ["font"], [t("Weer op de pagina")]: ["pageWeather"], [t("Rijen kaarten")]: ["cardRows"], [t("Zijmarges")]: ["sideMargin"], [t("Animaties")]: ["noMotion"], [t("Prestatiemodus")]: ["perfMode"] };
@@ -382,6 +403,7 @@ export function renderSettings(p) {
             ${Object.keys(pc).length || (key === "home" && homeOwn(d)) ? html`<button class="ib" title=${t("Herstel")} aria-label=${t("Herstel")} @click=${() => { const pages = { ...d.pages }; delete pages[key]; setAll({ pages, ...(key === "home" && homeOwn(d) ? { homeImage: HOME_PHOTO } : {}) }); }}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing}<button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "page", key })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li>`; })}
           <li class="on"><span>${t("Sensoren")}</span><button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "sensorPageSettings" })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li></ul>`,
         { foot: t("per pagina: titel, foto, kop, kaarten en de meldingenregel. Sneller: houd de titel van een pagina ingedrukt.") })}
+      ${grp(t("Achtergrond van de agenda"), calBg, { bare: true, foot: t("alleen voor de agendapagina") })}
       ${grp(t("Extra pagina's"), () => [["media", t("Mediatheek"), t("films en series van je mediaserver"), true], ["music", t("Muziek"), t("je bibliotheek uit Music Assistant"), muOn], ["photos", t("Foto's"), t("uit de mediabronnen van Home Assistant"), phOn]].filter(x => x[3]).map(([k, l, sub]) => { const c = d[k] || {}, cur = c.off === true ? "off" : c.room === false ? "more" : "bar";
           return field(l, houseLock(pills([{ v: "bar", l: t("in de kamerbalk") }, { v: "more", l: t("onder Meer") }, { v: "off", l: t("uit") }], cur, "bar", v => set(k, { ...c, off: v === "off" ? true : undefined, room: v === "more" ? false : undefined }))),
             houseEditable() ? sub : `${sub} · ${t("alleen een beheerder kan dit wijzigen")}`, houseMark()); }).concat(
@@ -447,7 +469,12 @@ export function renderSettings(p) {
     conn: () => html`
       ${grp(t("Energie"), () => html`
         ${energyFields(p, d.home?.energy || {}, setEnergy, field)}`, { foot: t("de energiekaart verschijnt zodra Vermogen nu of Zonvermogen nu is gekozen") })}
-      ${grp(t("Agenda's"), () => calendars.length ? chips(calendars, d.home?.calendars || null, calendars.map(c => c.entity_id), l => setHome("calendars", l)) : html`<div class="hint">${t("Geen agenda's gevonden")}</div>`, { foot: t("wat standaard aan staat op elke agendakaart en in de regel onder de begroeting; per kaart kun je hiervan afwijken, bij de instellingen van die kaart") })}
+      ${grp(t("Agenda's"), () => calendars.length ? html`<ul class="rooms" data-drag>
+        ${calOn.map((c, i) => { const id = c.entity_id, nm = c.attributes.friendly_name || id;
+          return html`<li class=${p.roomDrag === "c:" + id ? "on drag" : "on"} data-k=${id}><span class="grip" title=${t("Sleep om te verplaatsen")} @pointerdown=${ev => dragRows(ev, id, order => { p.roomDrag = "c:" + id; setCals(order); }, order => { p.roomDrag = null; setCals(order); })}><ha-icon icon="mdi:drag"></ha-icon></span><span>${nm}</span>
+          <button title=${t("Omhoog")} @click=${() => moveCal(i, -1)}>↑</button><button title=${t("Omlaag")} @click=${() => moveCal(i, 1)}>↓</button>
+          <button title=${t("Verbergen")} @click=${() => setCals(calOn.filter(x => x !== c).map(x => x.entity_id))}>×</button></li>`; })}
+        ${calRest.map(c => html`<li><span>${c.attributes.friendly_name || c.entity_id}</span><button title=${t("Tonen")} @click=${() => setCals([...calOn, c].map(x => x.entity_id))}>+</button></li>`)}</ul>` : html`<div class="hint">${t("Geen agenda's gevonden")}</div>`, { foot: t("sleep ze in je eigen volgorde, die geldt ook voor de knoppen op de agendapagina") + ". " + t("wat standaard aan staat op elke agendakaart en in de regel onder de begroeting; per kaart kun je hiervan afwijken, bij de instellingen van die kaart") })}
       ${grp(t("Afval"), () => wasteFields(p, d.home?.waste, v => setHome("waste", v)), { foot: t("een sensor per soort afval; zonder keuze zoekt HaCasa ze zelf") })}
       ${(() => { const cands = mediaCandidates(p).map(g => ({ entity_id: g.id, attributes: { friendly_name: g.name } })), md = d.media || {}, setMd = (k, v) => set("media", { ...md, [k]: v });
         return grp(t("Mediatheek"), () => html`

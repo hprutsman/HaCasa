@@ -15,7 +15,7 @@ import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styles } from "./styles.js";
 import { liveLayer, dimOf, blurOf, washOf, flatWash } from "./livephoto.js";
-import { ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
+import { pageRoom, ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
 import { situationOf, orderBySituation, nightShown, nightAlert } from "./situation.js";
 import { warningItem } from "./weather-info.js";
 import { buildRooms, buildHome, name, floorList } from "./model.js";
@@ -84,6 +84,8 @@ const eventWhenShort = ev => {
   return allDay ? (day || t("hele dag")) : day ? `${day} ${time}` : time;
 };
 /** built-in pages with a backdrop of their own (styles.js .bg.plain.pk-…) */
+/** the links of the bar in the order they go under "+N": from the last one back, the pages you put there yourself after the rest */
+const dropOrder = els => { const l = [...els].reverse(), keep = x => x.classList.contains("keep"); return [...l.filter(x => !keep(x)), ...l.filter(keep)]; };
 const PAGE_BG = ["agenda", "sensoren", "energie", "beveiliging", "systeem", "automatiseringen"];
 const BUILD = Math.floor(Date.now() / 3600000).toString(36);   // changes every hour: replaced photos show up after a reload
 import FONT_FACES from "hcn:font";   // Hanken Grotesk, bundled (#145)
@@ -957,19 +959,20 @@ class HacasaNova extends LitElement {
     const room = this.room, h = this.home;
     const isPage = this.settings || this.page;
     if (isPage || room) this.classList.remove("night", "nalert");   // the night look belongs to the home page only
-    const lib = this.libPage(), bg = isPage ? (lib ? lib.bg(this) : "") : this.bgUrl(room);
-    this._bgTone = isPage ? (!this.settings && !lib && PAGE_BG.includes(this.page) && !this.isDark ? "light" : null) : abstractTone(this.bgRaw(room));   // Sensors, Energy, Security, System: a light backdrop in Classic light   // a built-in background: light ones get dark text in Classic (updated)   // a library page has the picture of its title as photo
+    const lib = this.libPage(), pr = !this.settings && this.page ? pageRoom(this, this.page) : null, bgr = pr || room, plain = isPage && !pr;   // pr: a built-in page with a photo of its own (pagebg.js): its background is drawn like a room's
+    const bg = plain ? (lib ? lib.bg(this) : "") : this.bgUrl(bgr);
+    this._bgTone = plain ? (!this.settings && !lib && PAGE_BG.includes(this.page) && !this.isDark ? "light" : null) : abstractTone(this.bgRaw(bgr));   // Sensors, Energy, Security, System: a light backdrop in Classic light   // a built-in background: light ones get dark text in Classic (updated)   // a library page has the picture of its title as photo
     // a photo shows only once it is ready (bgReady); meanwhile the last shown background holds. The switch fades the new one
     // in over the old (.bg.out, gone after the fade)
     // and nothing at all until it is known: before the saved settings arrive the defaults would flash by (the room colour,
     // then rooms/home.jpg), and a built-in or media-folder background has no address for a moment (drawn or signed first)
     // never longer than 4 s: for the settings after opening, and for each background that has no address yet
     const until = k => { const m = this._bgWait || (this._bgWait = new Map()); if (!m.has(k)) { m.set(k, Date.now() + 4000); setTimeout(() => this.requestUpdate(), 4100); } return Date.now() < m.get(k); };
-    const raw = isPage ? "" : this.bgRaw(room);
+    const raw = plain ? "" : this.bgRaw(bgr);
     const pending = !this.preview && ((this.userConfig === undefined && until("settings")) || (!!raw && !bg && until(raw)));
     const ready = !pending && (!bg || !this.bgOk(bg) || this.bgReady(bg));
     // which background this is: a photo, the colour of a room without one (by its name) or a page's own backdrop
-    const bgKey = !bg && isPage ? "plain:" + (PAGE_BG.includes(this.page) ? this.page : "") : this.bgOk(bg) ? bg : "grad:" + (room?.slug || "home");
+    const bgKey = !bg && plain ? "plain:" + (PAGE_BG.includes(this.page) ? this.page : "") : this.bgOk(bg) ? bg : "grad:" + (bgr?.slug || "home");
     if (bgKey !== this._bgKey) {
       // another background: what is on screen now is frozen as it looks this moment (zoom, opacity, dim and blur, live
       // layer) and stays under the new one until that has faded in. Re-rendering the old one as a fresh element made it
@@ -994,10 +997,10 @@ class HacasaNova extends LitElement {
       ${this.idle ? saverScreen(this) : nothing}
       ${this.popup ? html`<div class=${this.popup.type === "wizard" ? "overlay wzov" : "overlay"} @click=${e => { if ((e.target.classList.contains("overlay") && this.popup?.type !== "wizard") || e.target.closest?.("[data-close]")) this.popup = this.popupBack(); }}>${this.safePopup()}</div>` : nothing}
       ${iconPicker(this)}`;   // a layout of your own in a local build (lab.js), with the panel's popups on top
-    const phone = vpPhone(), pk = room ? room.id : "home", look = this.bgOk(bg) ? this.bgLook(pk) : "", wash = isPage ? "" : this.bgWash(pk);
+    const phone = vpPhone(), pk = bgr ? bgr.id : "home", look = this.bgOk(bg) ? this.bgLook(pk) : "", wash = plain ? "" : this.bgWash(pk);
     return html`${wxDefs}
       ${this._bgOuts || nothing}
-      ${!ready ? nothing : keyed(bgKey, isPage && !bg ? html`<div class=${PAGE_BG.includes(this.page) ? `bg plain pk pk-${this.page}` : "bg plain"}></div>` : html`<div class=${classMap({ bg: true, abs: !!this._bgTone, land: isLand(raw), grad: !this.bgOk(bg), ow: !!wash, [lib?.bgClass || "x"]: !!lib?.bgClass })} style=${this.bgStyle(bg, room?.slug) + look + wash}>${!isPage && this.bgOk(bg) ? html`${abstractLayer(this, raw, lookOf(this, room ? room.id : "home"))}${liveLayer(this, room, bg)}` : nothing}${look.includes("--bgs") ? html`<i class="bgsoft"></i>` : nothing}</div>`)}
+      ${!ready ? nothing : keyed(bgKey, plain && !bg ? html`<div class=${PAGE_BG.includes(this.page) ? `bg plain pk pk-${this.page}` : "bg plain"}></div>` : html`<div class=${classMap({ bg: true, abs: !!this._bgTone, land: isLand(raw), grad: !this.bgOk(bg), ow: !!wash, [lib?.bgClass || "x"]: !!lib?.bgClass })} style=${this.bgStyle(bg, bgr?.slug) + look + wash}>${!plain && this.bgOk(bg) ? html`${abstractLayer(this, raw, lookOf(this, pk))}${liveLayer(this, bgr, bg)}` : nothing}${look.includes("--bgs") ? html`<i class="bgsoft"></i>` : nothing}</div>`)}
       ${!isPage && ready && !this.idle && !this.edit && isLand(raw) && this.bgOk(bg) ? planesLayer(this, "page") : nothing}
       ${ready && !lib && !this.idle && !isLand(raw) ? festLayer(this, isPage || lookOf(this, pk)?.bgMove !== "off") : nothing}${ready && !lib && !this.idle ? festTop(this) : nothing}
       ${!isPage && ready ? this.pageWeather(room ? room.id : "home") : nothing}
@@ -1075,7 +1078,7 @@ class HacasaNova extends LitElement {
       return on.every(el => Math.round((el.offsetTop - t0) / rowH) < 1); };
     if (!fits()) {
       ovf.classList.remove("ovh");
-      for (let i = links.length - 1; i >= 0 && !fits(); i--) if (!links[i].classList.contains("active")) links[i].classList.add("ovh");
+      for (const a of dropOrder(links)) { if (fits()) break; if (!a.classList.contains("active")) a.classList.add("ovh"); }
     }
     const hidden = links.filter(a => a.classList.contains("ovh"));
     ovf.querySelector(".cnt").textContent = "+" + hidden.length;
@@ -1113,7 +1116,7 @@ class HacasaNova extends LitElement {
     const fits = () => el.offsetWidth <= R - L;
     if (!fits()) {
       ovf.classList.remove("ovh");
-      for (let i = items.length - 1; i >= 0 && !fits(); i--) if (!items[i].querySelector(":scope>a.active")) items[i].classList.add("ovh");
+      for (const x of dropOrder(items)) { if (fits()) break; if (!x.querySelector(":scope>a.active")) x.classList.add("ovh"); }
     }
     ovf.querySelector(".cnt").textContent = "+" + items.filter(x => x.classList.contains("ovh")).length;
     ovf.querySelectorAll(".og").forEach((g, i) => g.classList.toggle("ovh", !items[i]?.classList.contains("ovh")));
@@ -1126,7 +1129,7 @@ class HacasaNova extends LitElement {
   libNav() {
     const go = k => () => { this.drawer = false; this.navFloor = null; this.goPath("__" + k + "__"); };
     return [...LIB_PAGES().filter(lp => lp.inBar(this) && lp.ready(this)).map(lp => ({ name: lp.name(), icon: lp.icon, active: !this.settings && this.page === lp.key, go: go(lp.key) })),
-      ...OVERVIEW_PAGES.filter(k => pageMode(this, k) === "bar").map(k => ({ name: t(PAGES[k].label), icon: PAGES[k].icon, active: !this.settings && this.page === k, go: go(k) }))];
+      ...OVERVIEW_PAGES.filter(k => pageMode(this, k) === "bar").map(k => ({ name: t(PAGES[k].label), icon: PAGES[k].icon, keep: true, active: !this.settings && this.page === k, go: go(k) }))];   // keep: you put it in the bar yourself, so it is the last to go under "+N"
   }
   /** a library page, laid out like a room: its title block, then its cards in the strip */
   renderLib(lp) {
@@ -1154,7 +1157,7 @@ class HacasaNova extends LitElement {
     }
     const gar = this.drawer || vpPhone() ? nothing : festGarland(this);
     if (groups.length < 2 && !(this.config.navMode === "floors" && this.config.floors?.some(f => f.hidden))) return html`<div class="links pill">${homeLink}${gar}
-      <div class="rl">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => this.go(r)}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}
+      <div class="rl">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => this.go(r)}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active, keep: !!mv.keep })} @click=${mv.go}>${mv.name}</a>`)}
         <div class=${classMap({ fl: true, ovf: true, open: this.navFloor === "ovf" })} @mouseleave=${() => { if (this.navFloor === "ovf") this.navFloor = null; }}>
           <a @click=${() => { this.navFloor = this.navFloor === "ovf" ? null : "ovf"; }}><b class="cnt"></b><ha-icon icon="mdi:chevron-down"></ha-icon></a>
           <div class="dd">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => { this.navFloor = null; this.go(r); }}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}</div>
@@ -1165,7 +1168,7 @@ class HacasaNova extends LitElement {
         return html`<div class=${classMap({ fl: true, open: all || this.navFloor === g.id })} @mouseleave=${() => { if (!this.drawer && this.navFloor === g.id) this.navFloor = null; }}>
           <a class=${classMap({ active: here })} @click=${() => { if (!all) this.navFloor = this.navFloor === g.id ? null : g.id; }}>${g.name}${here ? html`<small>${room.name}</small>` : nothing}${all ? nothing : html`<ha-icon icon="mdi:chevron-down"></ha-icon>`}</a>
           <div class="dd">${g.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => { this.navFloor = null; this.go(r); }}>${roomLabel(this, r)}</a>`)}</div>
-        </div>`; })}${mvs.map(mv => html`<div class="fl"><a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a></div>`)}
+        </div>`; })}${mvs.map(mv => html`<div class=${classMap({ fl: true, keep: !!mv.keep })}><a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a></div>`)}
       ${this.drawer ? nothing : html`<div class=${classMap({ fl: true, ovf: true, open: this.navFloor === "ovf" })} @mouseleave=${() => { if (this.navFloor === "ovf") this.navFloor = null; }}>
         <a @click=${() => { this.navFloor = this.navFloor === "ovf" ? null : "ovf"; }}><b class="cnt"></b><ha-icon icon="mdi:chevron-down"></ha-icon></a>
         <div class="dd"><div class="ogs">${groups.map(g => html`<div class="og"><small>${g.name}</small>${g.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => { this.navFloor = null; this.go(r); }}>${roomLabel(this, r)}</a>`)}</div>`)}${mvs.map(mv => html`<div class="og"><a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a></div>`)}</div></div>
