@@ -19,7 +19,7 @@ import { PHOTO_PAGE } from "./integrations/photolib.js";
 
 export const PAGES = {
   ...labPages,
-  agenda: { label: t("Agenda"), sub: t("de komende weken van iedereen"), icon: "mdi:calendar-month-outline", ha: "/calendar" },
+  agenda: { label: t("Agenda"), sub: t("de komende weken van iedereen"), icon: "mdi:calendar-month-outline" },
   automatiseringen: { label: t("Automatiseringen"), sub: t("aan, uit en fouten"), icon: "mdi:robot-outline", ha: "/config/automation/dashboard" },
   sensoren: { label: t("Sensoren"), sub: t("batterijen, updates, per ruimte"), icon: "mdi:radar", ha: "/config/entities" },
   energie: { label: t("Energie"), sub: t("verbruik en opwek"), icon: "mdi:lightning-bolt-outline", ha: "/energy" },

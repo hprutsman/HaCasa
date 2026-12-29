@@ -1,6 +1,6 @@
 # Pages
 
-Besides the rooms, HaCasa Nova has a set of built-in pages. Pages that have a Home Assistant counterpart have an **Open in Home Assistant** button top right.
+Besides the rooms, HaCasa Nova has a set of built-in pages. Most pages that have a Home Assistant counterpart have an **Open in Home Assistant** button top right.
 
 Where a page is found is up to you, under **Settings → Pages → Extra pages**: in the **room bar** as one of the last tabs, under **More**, or **off**. Library, Music and Photos start in the room bar and only show when you have a source for them; their place is the same for the whole house, so only an administrator can change it. The others start under More. When the room bar is full, a page you put there yourself stays and the last rooms go under "+N".
 
