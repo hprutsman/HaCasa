@@ -126,3 +126,8 @@ export function rectOf(el) {
   let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1;
   return z === 1 ? r : new DOMRect(r.x * z, r.y * z, r.width * z, r.height * z);
 }
+/** an amount in the currency set in Home Assistant (Settings → System → General), the way the language writes it */
+export function money(p, v) {
+  const o = { style: "currency", currency: p.hass?.config?.currency || "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  try { return v.toLocaleString(locale(), { ...o, currencyDisplay: "narrowSymbol" }); } catch { return `${o.currency} ${v.toFixed(2)}`; }   // a currency the browser doesn't know
+}
