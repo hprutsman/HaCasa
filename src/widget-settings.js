@@ -31,6 +31,7 @@ const OPTS = {
   ${field(t("Verwachting"), check(w.hours !== false, v => put({ hours: v ? undefined : false })), t("de balk met de komende uren en morgen onder het weer"))}
     ${row(t("Weerbron"), html`<button @click=${() => p.openCardForm("weather")}>${t("Weerkaart instellen")}</button>`, t("dezelfde bron als de weerkaart"))}`,
   today: (p, w, put) => calendars(p, w, put),
+  moon: (p, w, put) => field(t("De komende nachten"), check(w.nights !== false, v => put({ nights: v ? undefined : false })), t("de balk met de maan van de komende nachten")),
   countdown: (p, w, put) => html`
     ${(w.dates || []).map((x, i) => { const set = patch => put({ dates: w.dates.map((y, j) => j === i ? clean({ ...y, ...patch }) : y) });
       return html`<div class="wstdate">${words(x.n, v => set({ n: v }), t("Wat is er dan?"))}<div><input type="date" aria-label=${t("Datum")} .value=${x.d || ""} @change=${e => set({ d: e.target.value || undefined })}>

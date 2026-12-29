@@ -339,6 +339,16 @@ It needs the free [Flightradar24 integration](https://github.com/AlexandrErohin/
 
 In the card's settings you choose *Route* or *List*, how far away a plane still counts, and whether the [planes also fly in the live landscape](photos.md#real-planes), behind your pages and in the screensaver.
 
+### Moon & stars
+
+The moon as it looks right now, how much of it is lit, when it rises and sets, and what there is to see tonight: a meteor shower, an eclipse, the moon next to a planet, or else the planets that are up before midnight. Tap it for more:
+
+- **The moon, two weeks ahead**, its highest point, the next full and new moon, and how far away it is.
+- **Tonight**: the planets you can see without a telescope, from when, and where to look. Next to it, whether the forecast has a clear sky.
+- **Special in the sky**: the coming weeks' meteor showers, full moons with their names, meetings of the moon and the planets, and the eclipses of the next two years that can be seen from your home.
+
+It needs no integration: everything is worked out from the location of your home in Home Assistant.
+
 ### Air quality
 
 **Air quality** is a room card: a room with a CO₂, VOC, fine dust (PM2.5 / PM10), AQI, NO₂ or ozone sensor gets one, with up to four readings rated good / so-so / poor, a one-line advice ("CO₂ is high: open a window") and the humidity. It can be placed on the home view too through *Add card → Air quality*.

@@ -49,6 +49,7 @@ On a large screen there is room next to the title. The home page shows the weath
 | **Running now** | appliances and timers | an appliance that reports its state, or a timer |
 | **List** | groceries or any other list, to tick off | a to-do list |
 | **Now playing** | music and films, with controls | a media player |
+| **Moon & stars** | the moon as it looks now, moonrise and moonset, what to see tonight and the moon of the coming nights; tap it for the planets, meteor showers and eclipses | nothing |
 | **Camera** | a live picture | a camera; the doorbell by default |
 | **Your own sensor** | any sensor, large, with its history | a sensor |
 
@@ -67,12 +68,13 @@ Switch on **The right one by itself** and a widget comes forward when it matters
 3. **Your own sensor:** past the limit you set.
 4. **All shut?:** from 22:00, when something is still on or open. You can change the hour.
 5. **Today:** from an hour before the appointment.
-6. **Running now:** when the appliance or timer is nearly done, or just finished.
-7. **Air:** when the air in a room is poor.
-8. **Household:** when someone is on the way home.
-9. **Now playing:** while something plays.
-10. **Energy:** when you have power left over.
-11. **Weather:** at the start of the day, from 5:00 to 9:00.
+6. **Moon & stars:** on an evening with a meteor shower, an eclipse, a full moon or a meeting of the moon and a planet.
+7. **Running now:** when the appliance or timer is nearly done, or just finished.
+8. **Air:** when the air in a room is poor.
+9. **Household:** when someone is on the way home.
+10. **Now playing:** while something plays.
+11. **Energy:** when you have power left over.
+12. **Weather:** at the start of the day, from 5:00 to 9:00.
 
 When more than one applies, the highest in this list wins. When none does, you see the usual one.
 

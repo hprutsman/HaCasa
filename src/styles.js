@@ -5,6 +5,7 @@ import { saverSettingsStyles } from "./saver-settings.js";
 import { festStyles } from "./fest.js";
 import { landSettingsStyles } from "./land-settings.js";
 import { planesCardStyles } from "./planes-card.js";
+import { moonStyles } from "./moon-card.js";
 import { wasteCardStyles } from "./waste-card.js";
 import { planesPopStyles } from "./planes-pop.js";
 import { planesDrawStyles } from "./planes-draw.js";
@@ -1203,6 +1204,7 @@ const nova = css`
   ${unsafeCSS(festStyles)}
   ${unsafeCSS(landSettingsStyles)}
   ${unsafeCSS(planesCardStyles)}
+  ${unsafeCSS(moonStyles)}
   ${unsafeCSS(wasteCardStyles)}
   ${unsafeCSS(planesPopStyles)}
   ${unsafeCSS(planesDrawStyles)}

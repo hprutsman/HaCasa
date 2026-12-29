@@ -15,6 +15,7 @@ import { BG_KEYS, pageBg, pageMode, toKind, defaultBg, defaultList } from "./pag
 import { isAbstract } from "./abstract.js";
 import { isLand } from "./saver-land.js";
 import { planesPopup } from "./planes-pop.js";
+import { moonPopup } from "./moon-card.js";
 import { bgTile, photoPicker } from "./photopick.js";
 import { updatePopup } from "./updatepop.js";
 import { leavingPopup, coversPopup, nightDefault } from "./situation.js";
@@ -55,7 +56,7 @@ const hueSwatch = h => `background:hsl(${h} 90% 55%)`;   // literal: a hue swatc
 const COLOR_EXAMPLE = "#ffb46e, #f27a5c, #7fb6ff, #9fcf8a";   // literal: example colours in a placeholder
 export const entityOf = pop => pop.type === "cardcfg" ? pop.key : pop.e?.id || pop.s?.entity_id || pop.st?.id || pop.a?.id || (pop.type === "weather" ? CUR?.p?.home?.weather?.entity_id : null) || null;
 /** the page card a popup belongs to: groups and light scenes by their key, the panel's own cards (agenda, waste, …) by type */
-const PANEL_POPUPS = ["agenda", "attention", "waste", "energy", "weather", "climate", "security", "people", "timers", "ev", "garden", "air", "planes"];
+const PANEL_POPUPS = ["agenda", "attention", "waste", "energy", "weather", "climate", "security", "people", "timers", "ev", "garden", "air", "planes", "moon"];
 /** the helpers the 3.2 popups (popups2.js, cards2.js) draw with */
 const UI = () => ({ wrap, li, modes, range });
 const cardKeyOf = (p, pop) => {
@@ -721,6 +722,7 @@ export function renderPopup(p, pop) {
     case "timers": return timersPopup(p, wrap, li, modes);
     case "garden": return gardenPopup(p, wrap, li, modes);
     case "planes": return planesPopup(p, pop, wrap);
+    case "moon": return moonPopup(p, pop, UI());
     default: return nothing;
   }
 }

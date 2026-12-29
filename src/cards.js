@@ -23,6 +23,7 @@ import { peopleCard, securityCard, todoCard, todoEntity, evCard, evReady, timers
 import { planesCard } from "./planes-card.js";
 import { wasteCard } from "./waste-card.js";
 import { planesReady } from "./planes.js";
+import { moonCard } from "./moon-card.js";
 import "./camsnap.js";
 import { timerLeft } from "./plugtimer.js";
 
@@ -782,6 +783,7 @@ function homeAllCards(p, h) {
       <div class="s">${open.length ? open.slice(0, 2).map((e, i) => html`${i ? html`<br>` : nothing}<b>${nm(e)}</b> ${t("open sinds {t}", { t: relTime(e.state?.last_changed) })}`) : html`${t("Alles dicht")}${dot()}${sinceText(latest)}`}</div>
       <div class="lbl">${footList((open.length ? closed : all).map(nm))}</div></div>`); };
   if (h.weather) add("weather", t("Weer"), weatherCard(p, h.weather));
+  add("moon", t("Maan en sterren"), moonCard(p));   // once added
   if (h.waste.length) add("waste", t("Afval"), wasteCard(p, h.waste));
   if (h.scenes.length) add("scenes", t("Scènes"), html`<div class="card scenes" ${pressDir(p, {})}>
     <div class="i">${ico("mdi:shape-outline", "shapes")}</div>

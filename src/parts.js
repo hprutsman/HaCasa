@@ -24,7 +24,7 @@ export const PARTS = [
     on: "on", unavailable: "unavailable", tinted: "colored", heating: "heating", cooling: "cooling",
     light: "light", climate: "climate", cover: "cover", media: "media", cam: "camera", wxsky: "weather", fan: "fan",
     plug: "plug", group: "group", people: "people", security: "security", todo: "todo", air: "air", garden: "garden",
-    timers: "timers", ev: "ev", value: "sensor", graph: "graph", planes: "planes", waste: "waste"
+    timers: "timers", ev: "ev", value: "sensor", graph: "graph", planes: "planes", waste: "waste", moon: "moon"
   }],
   [".card>.i", "card-icon"],
   [".card>.c", "card-state"],

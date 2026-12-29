@@ -204,6 +204,7 @@ export const CARD_TYPES = [
   { id: "camera", group: "dev", label: "Camera", sub: "beeld op de kaart", icon: "mdi:cctv", match: s => domain(s.entity_id) === "camera" },
   { id: "other", group: "dev", label: "Overig", sub: "stofzuiger, luchtbevochtiger", icon: "mdi:robot-vacuum", match: s => ["vacuum", "humidifier"].includes(domain(s.entity_id)) },
   { id: "weather", group: "panel", label: "Weer", sub: "nu en de komende dagen", icon: "mdi:weather-partly-cloudy", key: "weather" },
+  { id: "moon", group: "panel", label: "Maan en sterren", sub: "de maan, planeten en vallende sterren", icon: "mdi:moon-waning-crescent", key: "moon" },
   { id: "agenda", group: "panel", label: "Agenda", sub: "volgende afspraken", icon: "mdi:calendar-blank-outline", key: "agenda" },
   { id: "waste", group: "panel", label: "Afval", sub: "volgende ophaaldag", icon: "mdi:trash-can-outline", key: "waste" },
   { id: "energy", group: "panel", label: "Energie", sub: "verbruik, zon, accu en het net", icon: "mdi:flash-outline", key: "energy" },

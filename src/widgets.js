@@ -21,6 +21,7 @@ import { airReadings, airAdvice, personRoute, personWhere, todoEntity, todoItems
 import { stillOn, allOff } from "./situation.js";
 import { loadGraph, fmtVal } from "./graph.js";
 import { onDevice } from "./dynamic.js";
+import { moonWidget } from "./moon-card.js";
 import { HOLIDAYS, holidayName, holidayNext, holidayOn } from "./fest.js";
 import { pollenSources, pollenCards } from "./pollen.js";
 import { wasteOut } from "./waste-card.js";
@@ -290,6 +291,7 @@ export const WIDGETS = {
           ${at != null ? html`<div class="pos"><span>${ms(at)}</span><i class="trk"><u style="width:${(at / dur * 100).toFixed(1)}%"></u></i><span>${ms(dur)}</span></div>` : nothing}</div>` };
     },
   },
+  moon: moonWidget,
   camera: {
     icon: "mdi:cctv", name: () => t("Camera"), sub: () => t("een live beeld"), when: () => t("als er wordt aangebeld"), many: true, need: () => t("geen camera's gevonden"),
     ready: (p, c, r) => !!camOf(p, c, r),
