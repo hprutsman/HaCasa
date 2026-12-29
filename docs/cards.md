@@ -344,10 +344,10 @@ In the card's settings you choose *Route* or *List*, how far away a plane still 
 The moon as it looks right now, how much of it is lit, when it rises and sets, and what there is to see tonight: a meteor shower, an eclipse, the moon next to a planet, or else the planets that are up before midnight. Tap it for more:
 
 - **The moon, two weeks ahead**, its highest point, the next full and new moon, and how far away it is.
-- **Tonight**: the planets you can see without a telescope, from when, and where to look. Next to it, whether the forecast has a clear sky.
+- **Tonight**: the planets you can see without a telescope, from when, and where to look. Next to it, whether the forecast has a clear sky. Also when the space station flies over and which way it goes, and the chance of northern lights where you live.
 - **Special in the sky**: the coming weeks' meteor showers, full moons with their names, meetings of the moon and the planets, and the eclipses of the next two years that can be seen from your home.
 
-It needs no integration: everything is worked out from the location of your home in Home Assistant.
+It needs no integration: everything is worked out from the location of your home in Home Assistant. Two things are fetched from the internet by your browser: the orbit of the space station (CelesTrak, or wheretheiss.at when that does not answer) and the northern lights forecast (NOAA). Those are the same public files for everyone; the location of your home is not sent. Without internet the rest keeps working.
 
 ### Air quality
 

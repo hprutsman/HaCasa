@@ -1,6 +1,7 @@
 // The moon card: the moon as it looks now, when it rises and sets, and what is worth looking up for tonight. Its popup has
 // the special nights to come (showers, eclipses, the moon next to a planet), the planets of tonight and the next two weeks
-// of moons. Everything is worked out here (heavens.js); only "is it clear tonight" comes from the weather forecast.
+// of moons. Everything is worked out here (heavens.js), except "is it clear tonight", which comes from the weather forecast,
+// and the orbit of the space station and the forecast of the northern lights, which are fetched (station.js).
 import { html, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -10,6 +11,7 @@ import { homeAt } from "./astro.js";
 import { pressDir } from "./cards.js";
 import { INK, ALIASES } from "./tokens.js";
 import { moonNow, moonPass, phaseKey, nextPhase, nightOf, planetIn, special, where, cross, PLANETS } from "./heavens.js";
+import { skyLive, passes, aurora } from "./station.js";
 
 const DAY = 864e5, hm = d => new Date(d).toLocaleTimeString(locale(), timeOpts()), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const dayDiff = d => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
@@ -45,6 +47,9 @@ function planetSvg(k) {
   const ball = `<circle cx="20" cy="20" r="${r}" fill="url(#${id})"/>`;
   return html`<span class="mnp">${unsafeHTML(`<svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="${id}" cx="36%" cy="32%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient><clipPath id="${id}c"><circle cx="20" cy="20" r="${r}"/></clipPath></defs>${k === "saturn" ? `<g transform="rotate(-18 20 20)"><ellipse cx="20" cy="20" rx="18.5" ry="5.5" fill="none" stroke="#d9bf86" stroke-width="2.6"/>${ball}<path d="M1.5 20a18.5 5.5 0 0 0 37 0" fill="none" stroke="#ecd9a6" stroke-width="2.6"/></g>` : ball}${k === "jupiter" ? `<g clip-path="url(#${id}c)" fill="#a8764c" opacity=".5"><rect x="4" y="12.5" width="32" height="3"/><rect x="4" y="18.5" width="32" height="4"/><rect x="4" y="26" width="32" height="2.5"/><ellipse cx="25.5" cy="24" rx="3.6" ry="2" fill="#c2543a" opacity="1"/></g>` : ""}${k === "mars" ? `<g clip-path="url(#${id}c)"><ellipse cx="20" cy="10" rx="4.5" ry="1.8" fill="#fff" opacity=".8"/><ellipse cx="22" cy="22" rx="5.5" ry="2.4" fill="#7d3420" opacity=".4"/></g>` : ""}</svg>`)}</span>`;   // literal: drawn planets
 }
+const STATION = '<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-24 20 20)"><g fill="#e0a94a" stroke="#8a5f1e" stroke-width=".6"><rect x="4" y="9" width="5" height="9.5"/><rect x="10" y="9" width="5" height="9.5"/><rect x="25" y="9" width="5" height="9.5"/><rect x="31" y="9" width="5" height="9.5"/><rect x="4" y="21.5" width="5" height="9.5"/><rect x="10" y="21.5" width="5" height="9.5"/><rect x="25" y="21.5" width="5" height="9.5"/><rect x="31" y="21.5" width="5" height="9.5"/></g><rect x="4" y="19" width="32" height="2" rx="1" fill="#b9bfd0"/><rect x="17.6" y="10" width="4.8" height="20" rx="2.4" fill="#f4f5fa"/><rect x="15.5" y="17" width="9" height="6" rx="2" fill="#d5d9e6"/></g></svg>';   // literal: drawn space station
+const LIGHTS = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="2.6"><path d="M8 25V15M12 23V10M16 24V12M20 27V14M24 28V13M28 26V10M32 24V14" stroke="#5ff0a8" opacity=".8"/><path d="M8 15v-2M12 10V8M16 12v-2M20 14v-2M24 13v-3M28 10V7M32 14v-2" stroke="#b48cff" opacity=".8"/></g><path d="M5 33l6-4 5 3 7-5 6 5 6-3v8H5z" fill="#0a1028"/></svg>';   // literal: drawn northern lights
+const drawn = svg => html`<span class="mnp">${unsafeHTML(svg)}</span>`;
 /** stars, always the same ones, faint where the text stands: a few of them twinkle, and one falls now and then on the night of a shower */
 const STARS = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: 46 }, (_, i) => `<i${i % 5 ? "" : ' class="tw"'} style="${((x, y) => `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--z:${(1 + r() * (x < .7 && y > .3 ? .3 : 1.5)).toFixed(1)}px;--o:${(x < .7 && y > .3 ? .12 + r() * .16 : .3 + r() * .6).toFixed(2)}`)(r(), r())};--d:${(r() * -6).toFixed(1)}s"></i>`).join(""); })();
 const nightSky = (p, falling) => html`<div class=${classMap({ mnsky: true, still: !motionOn() || !!p.config?.perfMode })}>${unsafeHTML(STARS + (falling ? '<b class="fall"></b><b class="fall two"></b>' : ""))}</div>`;
@@ -55,9 +60,11 @@ const CACHE = new Map();
 export function moonData(p) {
   const at = homeAt(p), now = Date.now(), keep = (k, stamp, make) => { const id = k + at, c = CACHE.get(id); if (c?.stamp === stamp) return c.v; const v = make(); CACHE.set(id, { stamp, v }); return v; };
   const events = keep("e", Math.floor(now / 36e5), () => special(now - 6 * 36e5, at)).filter(e => (e.to || e.t + DAY / 2) > now);
-  return keep("m", Math.floor(now / 6e4), () => {
+  const sky = skyLive(p), flights = (sky.orbit ? keep("i", `${Math.floor(now / 36e5)}|${sky.stamp}`, () => passes(sky.orbit, now, at)) : []).filter(e => e.to > now);
+  return keep("m", `${Math.floor(now / 6e4)}|${sky.stamp}`, () => {
     const night = nightOf(now, at), planets = night ? PLANETS.map(k => planetIn(k, night, at)).filter(x => x && x.to > now).sort((a, b) => a.from - b.from) : [];
-    return { ...moonNow(now), key: phaseKey(now), pass: moonPass(now, at), night, planets, events, at, now, south: at[0] < 0 };
+    const lights = aurora(sky.kp, night, at);
+    return { ...moonNow(now), key: phaseKey(now), pass: moonPass(now, at), night, planets, lights, events: [...events, ...flights, ...(lights?.level ? [lights] : [])].sort((a, b) => a.t - b.t), at, now, south: at[0] < 0 };
   });
 }
 const isTonight = (d, e) => (d.night && e.t >= Math.min(d.now, d.night.from) - 36e5 && e.t <= d.night.to) || dayDiff(e.t) === 0;
@@ -65,15 +72,18 @@ const isTonight = (d, e) => (d.night && e.t >= Math.min(d.now, d.night.from) - 3
 function tell(e) {
   const P = PLANET();
   if (e.type === "shower") return { ico: "star", title: t("Vallende sterren: {name}", { name: SHOWER()[e.k] }), short: t("Vallende sterren vannacht"), when: nightText(e), sub: `${t("tot {n} per uur op een donkere plek, het meest rond {t}", { n: e.count, t: hm(e.t) })}${e.bright ? "; " + t("door de felle maan zie je er minder") : ""}` };
+  if (e.type === "iss") return { ico: "iss", title: t("Het ruimtestation vliegt over"), short: t("Ruimtestation om {t}", { t: hm(e.t) }), when: `${day(e.t)}, ${hm(e.t)}`, sub: `${flight(e)}, ${t("{n} min te zien", { n: Math.max(1, Math.round((e.to - e.from) / 6e4)) })}` };
+  if (e.type === "aurora") return { ico: "aurora", title: lightsName(e), short: e.level > 1 ? t("Goede kans op {licht}", { licht: lightsName(e).toLowerCase() }) : t("Kans op {licht}", { licht: lightsName(e).toLowerCase() }), when: nightText(e), sub: "" };
   if (e.type === "pair") { const moon = e.a === "moon"; return { ico: moon ? "moon" : e.a, two: e.b, phase: moonNow(e.t).phase, title: moon ? t("De maan bij {planet}", { planet: P[e.b] }) : t("{a} en {b} vlak bij elkaar", { a: P[e.a], b: P[e.b] }), when: nightText(e), sub: t("het dichtst bij elkaar rond {t}, {spot}", { t: hm(e.t), spot: spot(e) }) }; }
   if (e.type === "opposition") return { ico: e.k, title: t("{planet} op zijn helderst", { planet: P[e.k] }), when: day(e.t), sub: t("dicht bij de aarde en de hele nacht te zien") };
   if (e.type === "full") return { ico: "full", title: `${t("Volle maan")}: ${FULL()[e.name]}`, when: `${day(e.t)}, ${hm(e.t)}`, sub: [e.near ? t("een supermaan: extra groot en helder") : "", e.blue ? t("de tweede van deze maand, een blauwe maan") : ""].filter(Boolean).join("; ") || t("komt op rond zonsondergang") };
   if (e.type === "lunar") return { ico: "red", title: e.total ? t("Totale maansverduistering") : t("Maansverduistering"), when: day(e.t), sub: e.total ? t("van {a} tot {b}; de maan kleurt rood", { a: hm(e.from), b: hm(e.to) }) : t("van {a} tot {b}; er gaat een hap uit de maan", { a: hm(e.from), b: hm(e.to) }) };
   return { ico: "sun", part: e.part, title: e.total ? t("Totale zonsverduistering") : t("Zonsverduistering"), when: day(e.t), sub: `${t("van {a} tot {b}, het meest om {t}", { a: hm(e.from), b: hm(e.to), t: hm(e.t) })}. ${t("Kijk alleen met een eclipsbril!")}` };
 }
+const flight = e => dir(e.start.az) === dir(e.end.az) ? t("in het {dir}", { dir: dir(e.end.az) }) : t("van {a} naar {b}", { a: dir(e.start.az), b: dir(e.end.az) }), lightsName = e => e.south ? t("Zuiderlicht") : t("Noorderlicht");
 /** a night belongs to the evening it starts on */
 function nightText(e) { const d = new Date(e.t); if (d.getHours() >= 12) return day(d) === t("vandaag") ? t("vanavond") : day(d); const eve = new Date(d); eve.setDate(eve.getDate() - 1); return dayDiff(d) === 0 && Date.now() > d.setHours(0, 0, 0, 0) ? t("vannacht") : dayDiff(eve) === 0 ? t("vannacht") : t("nacht van {a} op {b}", { a: eve.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }), b: new Date(e.t).toLocaleDateString(locale(), { weekday: "short" }) }); }
-const RANK = ["solar", "lunar", "shower", "full", "pair", "opposition"];
+const RANK = ["solar", "lunar", "aurora", "shower", "iss", "full", "pair", "opposition"];
 const best = d => d.events.filter(e => isTonight(d, e)).sort((a, b) => RANK.indexOf(a.type) - RANK.indexOf(b.type))[0] || null;
 const list = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} ${t("en")} ${a.at(-1)}`;
 /** the line on the card: the special of tonight, else the planets before midnight, else the next full moon */
@@ -110,9 +120,9 @@ function nextTimes(d) {
 }
 export const moonWidget = {
   icon: "mdi:moon-waning-crescent", name: () => t("Maan en sterren"), sub: () => t("de maan van nu en wat er vannacht te zien is"), when: () => t("op een avond met iets bijzonders aan de hemel"), ready: () => true,
-  /** a special night: from an hour before dark; an eclipse from an hour before it starts */
+  /** a special night: from an hour before dark; an eclipse or the space station from an hour before it starts */
   moment: (p, c, r, now) => {
-    const d = moonData(p), e = best(d); if (!e) return null; const from = ["lunar", "solar"].includes(e.type) ? e.from : d.night?.from, to = ["lunar", "solar"].includes(e.type) ? e.to : d.night?.to;
+    const d = moonData(p), e = best(d); if (!e) return null; const own = ["lunar", "solar", "iss"].includes(e.type), from = own ? e.from : d.night?.from, to = own ? e.to : d.night?.to;
     return from && +now > from - 36e5 && +now < to ? { w: 64, why: tell(e).short || tell(e).title } : null;
   },
   view: (p, c) => {
@@ -124,6 +134,7 @@ export const moonWidget = {
 
 /* ---------- the popup ---------- */
 function eventIcon(x, d) {
+  if (x.ico === "iss") return drawn(STATION);
   if (x.ico === "star") return html`<span class="mnp"><ha-icon icon="mdi:creation"></ha-icon></span>`;
   if (x.ico === "moon") return html`<span class="mnp duo">${moonSvg(x.phase, 30, d.south)}${planetSvg(x.two)}</span>`;
   if (x.ico === "full") return html`<span class="mnp">${moonSvg(.5, 30, d.south)}</span>`;
@@ -135,11 +146,15 @@ function planetRow(d, x) {
   const upNow = x.from <= d.now && d.now >= d.night.from, look = upNow ? d.now : Math.min(x.from + 45 * 6e4, (x.from + x.to) / 2), h = where(x.k, look, d.at);
   return html`<li>${planetSvg(x.k)}<div>${PLANET()[x.k]}<small>${ABOUT()[x.k]}</small></div><span class="st">${upNow ? t("nu te zien") : t("vanaf {t}", { t: hm(x.from) })}<small>${spot(h)}</small></span></li>`;
 }
+const stationRow = e => html`<li class="hot">${drawn(STATION)}<div>${t("Ruimtestation")}<small>${t("een felle stip die niet knippert")}</small></div><span class="st">${e.from <= Date.now() ? t("nu te zien") : hm(e.t)}<small>${flight(e)}</small></span></li>`;
+/** always there, also when the chance is nil: how strong the storm gets, and how strong it has to be here */
+const lightsRow = e => html`<li class=${e.level ? "hot" : ""}>${drawn(LIGHTS)}<div>${lightsName(e)}<small>${t("zonnestorm {kp}, hier nodig: {need}", { kp: Math.round(e.kp), need: Math.max(1, Math.ceil(e.need)) })}</small></div><span class="st">${e.level > 1 ? t("goede kans") : e.level ? t("kleine kans") : t("vannacht niet")}${e.level ? html`<small>${t("rond {t}, kijk naar het {dir}", { t: hm(e.t), dir: e.south ? t("zuiden") : t("noorden") })}</small>` : nothing}</span></li>`;
 export function moonPopup(p, pop, ui) {
   const d = moonData(p), miles = p.hass.config?.unit_system?.length === "mi", far = Math.round(d.km * (miles ? .621371 : 1) / 100) * 100, top = d.pass.top, clear = clearText(p, d);
   const hero = html`<div class="mnhero">${nightSky(p, d.events.some(e => e.type === "shower" && isTonight(d, e)))}${moonSvg(d.phase, 128, d.south)}<div class="mnh"><strong>${PHASE()[d.key]}</strong><span>${t("{n}% verlicht", { n: Math.round(d.lit * 100) })}</span><span>${d.pass.up ? t("nu te zien, {spot}", { spot: spot(where("moon", d.now, d.at)) }) : d.pass.rise ? t("komt op om {t} in het {dir}", { t: `${hm(d.pass.rise)}${dayDiff(d.pass.rise) === 1 ? ` (${t("morgen")})` : ""}`, dir: dir(where("moon", d.pass.rise, d.at).az) }) : ""}</span></div></div>`;
   if (pop.form) return ui.wrap(t("Maan en sterren"), hero, "", nothing, "moonpop");
-  const near = d.events.filter(e => !["lunar", "solar"].includes(e.type)).slice(0, 5), ecl = d.events.filter(e => ["lunar", "solar"].includes(e.type)).slice(0, 2), rows = [...near, ...ecl].sort((a, b) => a.t - b.t);
+  const flights = d.events.filter(e => e.type === "iss"), soon = flights.filter(e => isTonight(d, e)).slice(0, 3), later = flights.filter(e => !isTonight(d, e)).slice(0, 2);
+  const near = [...later, ...d.events.filter(e => !["lunar", "solar", "iss", "aurora"].includes(e.type)).slice(0, 5)], ecl = d.events.filter(e => ["lunar", "solar"].includes(e.type)).slice(0, 2), rows = [...near, ...ecl].sort((a, b) => a.t - b.t);
   const nights = Array.from({ length: 14 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() + i); x.setHours(21, 0, 0, 0); return { x, i, ...moonNow(+x), k: phaseKey(+x) }; });
   const kpis = [
     [hm0(d.pass.rise), t("Maan op")], [hm0(d.pass.set), t("Maan onder")], top ? [hm(top.t), t("Op zijn hoogst")] : null,
@@ -150,7 +165,7 @@ export function moonPopup(p, pop, ui) {
     <div class="mndays">${nights.map(n => html`<div class=${classMap({ today: !n.i, key: ["new", "first", "full", "last"].includes(n.k) })} title=${PHASE()[n.k]}><small>${n.i ? n.x.toLocaleDateString(locale(), { weekday: "short" }).replace(".", "") : t("Nu")}</small>${moonSvg(n.phase, 32, d.south)}<b>${n.x.getDate()}</b></div>`)}</div>
     <div class=${`wkpi n${kpis.length}`}>${kpis.map(([v, l]) => html`<div><b>${v}</b><span>${l}</span></div>`)}</div>
     <div class="prow"><span>${t("Vanavond en vannacht")}</span><b>${clear}</b></div>
-    ${d.planets.length ? html`<ul class="mnl">${d.planets.map(x => planetRow(d, x))}</ul>` : html`<div class="mnno">${d.night ? t("Geen planeten te zien vannacht") : t("Het wordt vannacht niet donker genoeg voor sterren")}</div>`}
+    ${d.planets.length || soon.length || d.lights ? html`<ul class="mnl">${soon.map(stationRow)}${d.planets.map(x => planetRow(d, x))}${d.lights ? lightsRow(d.lights) : nothing}</ul>` : html`<div class="mnno">${d.night ? t("Geen planeten te zien vannacht") : t("Het wordt vannacht niet donker genoeg voor sterren")}</div>`}
     ${rows.length ? html`<div class="prow"><span>${t("Bijzonder aan de hemel")}</span></div>
       <ul class="mnl">${rows.map(e => { const x = tell(e); return html`<li class=${isTonight(d, e) ? "hot" : ""}>${eventIcon(x, d)}<div>${x.title}<em>${cap(x.when)}</em><small>${x.sub}</small></div></li>`; })}</ul>` : nothing}`, "moonpop");
 }
