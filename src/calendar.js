@@ -18,7 +18,7 @@ export async function loadCalendarColors(hass) {
     return new Map(entries.filter(entry => entry.entity_id.startsWith("calendar."))
       .map(entry => [entry.entity_id, entry.options?.calendar?.color]));
   } catch {
-    return new Map();
+    return null;   // no answer: not the same as "no colours chosen"
   }
 }
 
@@ -30,7 +30,7 @@ function calColor(assigned, fallback) {
 export function calendarColorsOf(p, cals) {
   if (!p._calColors || Date.now() - p._calColors.at > 10 * 60000) p._calColors = { at: Date.now(), request: loadCalendarColors(p.hass), map: p._calColors?.map };
   const c = p._calColors;
-  if (!c.watched) { c.watched = true; c.request.then(map => { c.map = map; p.requestUpdate(); }); }
+  if (!c.watched) { c.watched = true; c.request.then(map => { if (map) c.map = map; else c.at = Date.now() - 9.5 * 60000; p.requestUpdate(); }); }
   return new Map([...cals].sort().map((id, i) => [id, calColor(c.map?.get(id), CAL_COLORS[i % CAL_COLORS.length])]));
 }
 export const calName = (p, cal) => p.hass.states[cal]?.attributes.friendly_name || cal.replace(/^calendar\./, "").replace(/_/g, " ");

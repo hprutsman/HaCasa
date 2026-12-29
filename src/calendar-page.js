@@ -31,7 +31,7 @@ function rangeEvents(p, from, to) {
   const key = JSON.stringify([+from, +to, cals]), c = p._calRange;
   if (c?.key !== key || Date.now() - c.at > REFRESH) {
     const mine = p._calRange = { key, at: Date.now(), events: c?.key === key ? c.events : null };
-    fetchEvents(p.hass, cals, Math.round((to - from) / DAY), new Date(from)).then(events => { if (p._calRange === mine) { mine.events = events; p.requestUpdate(); } });
+    fetchEvents(p.hass, cals, Math.round((to - from) / DAY), new Date(from)).then(events => { if (p._calRange === mine) { mine.events = events; if (events.failed?.length) mine.at = Date.now() - REFRESH + 60000; p.requestUpdate(); } });
   }
   return p._calRange.events;
 }
