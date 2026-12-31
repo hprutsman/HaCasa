@@ -3,10 +3,11 @@
 // and keeps a label beside each of them: the nearest says who it is and where it goes, the others their number. A tap opens the overview.
 import { html, nothing } from "lit";
 import { t } from "./i18n.js";
-import { extra } from "./land.js";
-import { clamp, mix, MID } from "./land-kit.js";
+import { extra, moment } from "./land.js";
+import { clamp, mix, MID, H } from "./land-kit.js";
+import { weatherOf } from "./outside.js";
 import { css } from "./land-life.js";
-import { flights, where, presence, planesCfg, planesIn, planesList } from "./planes.js";
+import { flights, where, presence, planesCfg, planesIn, planesOnPhoto, planesList } from "./planes.js";
 import { homeAt } from "./astro.js";
 
 const RAD = Math.PI / 180;
@@ -195,7 +196,40 @@ if (!customElements.get("hcn-planes")) customElements.define("hcn-planes", Plane
 /** over a live landscape: the labels of its planes. where: "page" or "saver" */
 export const planesLayer = (p, where) => planesIn(p, where) ? html`<hcn-planes where=${where} .panel=${p}></hcn-planes>` : nothing;
 
+/* ---------- over a photo ----------
+ * The same planes on a clear layer over the upper part of the photo, in the light of this moment. A photo doesn't say where
+ * its sky ends, so they keep to the top of the screen. */
+const SKY = .46, LOW = 500;   // the part of the height it covers; the horizon the planes stay well above
+class Overfly extends HTMLElement {
+  connectedCallback() {
+    if (!this.k) { this.k = document.createElement("canvas"); this.append(this.k); this.g = this.k.getContext("2d"); }
+    this.ro = new ResizeObserver(() => { this.pic = null; }); this.ro.observe(this); this.vis = () => { if (!document.hidden) this.go(); }; document.addEventListener("visibilitychange", this.vis); this.go();
+  }
+  disconnectedCallback() { this.stop(); this.ro?.disconnect(); document.removeEventListener("visibilitychange", this.vis); }
+  stop() { cancelAnimationFrame(this.raf); clearTimeout(this.tm); }
+  go() { this.stop(); this.last = 0; this.tick(performance.now()); }
+  size() {
+    const w = this.clientWidth, h = this.clientHeight; if (!w || !h) return false;
+    const s = h / H * Math.min(2, devicePixelRatio || 1), vw = clamp(w / h, .4, 4) * H; this.k.width = Math.round(vw * s); this.k.height = Math.round(H * SKY * s);
+    this.s = s; this.pic = { host: this, o: { page: true }, vw, x0: MID - vw / 2 }; this.lit = 0; return true;
+  }
+  tick(now) {
+    if (!this.isConnected || document.hidden) return; const next = () => { this.raf = requestAnimationFrame(x => this.tick(x)); };
+    if (now - this.last < 31) return next(); this.last = now;
+    if (!this.pic && !this.size()) { this.tm = setTimeout(() => this.go(), 500); return; }
+    const { pic, g, s } = this, p = this.panel;
+    if (!this.lit || now - this.lit > 15e3) { const m = moment({ scene: "lake", loc: homeAt(p), wx: weatherOf(p) }, pic.vw, Date.now()); pic.m = { ...m, hz: LOW, shade: c => c.map(v => v * (1 - .3 * m.gk)) }; this.lit = now; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.k.width, this.k.height); g.setTransform(s, 0, 0, s, -pic.x0 * s, 0); draw(g, Date.now() / 1000 % 1e7, pic);
+    if (pic.tags?.mem?.size) next(); else this.tm = setTimeout(() => this.tick(performance.now()), 500);   // nothing in the air: look again in a moment
+  }
+}
+if (!customElements.get("hcn-overfly")) customElements.define("hcn-overfly", Overfly);
+/** over the photo of the home page: the planes, and their labels */
+export const planesPhoto = p => planesOnPhoto(p) ? html`<hcn-overfly .panel=${p}></hcn-overfly><hcn-planes where="page" .panel=${p}></hcn-planes>` : nothing;
+
 export const planesDrawStyles = `
+  hcn-overfly{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;animation:fadeIn .8s ease-out both}
+  hcn-overfly canvas{position:absolute;left:0;top:0;width:100%;height:${SKY * 100}%;display:block}
   hcn-planes{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;animation:fadeIn .8s ease-out both}
   .hcp-tag{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;visibility:hidden;pointer-events:none;cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent}
   .hcp-tag.on{visibility:visible;pointer-events:auto}

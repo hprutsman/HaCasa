@@ -3,7 +3,7 @@
 // planes that keep flying between two updates (from their speed and heading), in kilometres east and north of home.
 // The live landscape draws them (planes-draw.js), the card (planes-card.js) and the overview (planes-pop.js) list them.
 //
-// Settings: home.planes (the sensor; empty: found by itself), planes { sky, saver, pages: false = off, label: number |
+// Settings: home.planes (the sensor; empty: found by itself), planes { sky, saver, pages: false = off, photo: true = also over the photo of the home page, label: number |
 // plane (default: number and route), range: km (default 60) } and cards.planes.show: "list" (default: the route).
 import { t, locale } from "./i18n.js";
 import { unavailable } from "./util.js";
@@ -18,7 +18,7 @@ const txt = v => { const s = v == null ? "" : String(v).trim(); return /^(n\/a|n
 
 export function planesCfg(p) {
   const c = p.config?.planes || {};
-  return { saver: c.saver !== false, pages: c.pages !== false, label: LABELS.includes(c.label) ? c.label : "route", range: RANGES.includes(+c.range) ? +c.range : 60 };
+  return { saver: c.saver !== false, pages: c.pages !== false, photo: c.photo === true, label: LABELS.includes(c.label) ? c.label : "route", range: RANGES.includes(+c.range) ? +c.range : 60 };
 }
 
 /* ---------- the sensor ---------- */
@@ -35,6 +35,9 @@ export function planesSensor(p) { const own = p.config?.home?.planes, s = own &&
 export const planesReady = p => !!planesSensor(p);
 /** are they drawn in this landscape? where: "saver" or "page". Not in one that stands still: they would hang there */
 export const planesIn = (p, where) => planesReady(p) && motionOn() && !p.config?.perfMode && planesCfg(p)[where === "saver" ? "saver" : "pages"];
+
+/** and over the photo of the home page: only when asked for */
+export const planesOnPhoto = p => planesReady(p) && motionOn() && !p.config?.perfMode && planesCfg(p).photo;
 
 /** the circle the integration watches: its middle and how far it reaches in km; null when it doesn't say */
 function area(s) {

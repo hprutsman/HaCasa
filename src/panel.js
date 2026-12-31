@@ -62,7 +62,7 @@ import { ghost, tw, afterRender, setMotion } from "./motion.js";
 import { imageSrc } from "./photopick.js";
 import { abstractTone, abstractLayer } from "./abstract.js";
 import { isLand } from "./saver-land.js";
-import { planesLayer } from "./planes-draw.js";
+import { planesLayer, planesPhoto } from "./planes-draw.js";
 import { festLayer, festRow, festTop, festGarland, festHat, festDate, festWish } from "./fest.js";
 import { setWxStyle, wxStyleOf } from "./sky.js";
 import { offerUpdate } from "./updatepop.js";
@@ -1011,6 +1011,7 @@ class HacasaNova extends LitElement {
       ${this._bgOuts || nothing}
       ${!ready ? nothing : keyed(bgKey, plain && !bg ? html`<div class=${PAGE_BG.includes(this.page) ? `bg plain pk pk-${this.page}` : "bg plain"}></div>` : html`<div class=${classMap({ bg: true, abs: !!this._bgTone, land: isLand(raw), grad: !this.bgOk(bg), ow: !!wash, [lib?.bgClass || "x"]: !!lib?.bgClass })} style=${this.bgStyle(bg, bgr?.slug) + look + wash}>${!plain && this.bgOk(bg) ? html`${abstractLayer(this, raw, lookOf(this, pk))}${liveLayer(this, bgr, bg)}` : nothing}${look.includes("--bgs") ? html`<i class="bgsoft"></i>` : nothing}</div>`)}
       ${!isPage && ready && !this.idle && !this.edit && isLand(raw) && this.bgOk(bg) ? planesLayer(this, "page") : nothing}
+      ${!isPage && pk === "home" && ready && !this.idle && !this.edit && !isLand(raw) && !this._bgTone && this.bgOk(bg) ? planesPhoto(this) : nothing}
       ${ready && !lib && !this.idle && !isLand(raw) ? festLayer(this, isPage || lookOf(this, pk)?.bgMove !== "off") : nothing}${ready && !lib && !this.idle ? festTop(this) : nothing}
       ${!isPage && ready ? this.pageWeather(room ? room.id : "home") : nothing}
       <nav class=${classMap({ nav: true, open: this.drawer, srch: !!this.searchOpen, topnav: this.config.phoneNav === "top" })} style=${"--side:" + sideRoom(this) + "px"}>

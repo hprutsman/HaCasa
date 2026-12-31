@@ -50,6 +50,8 @@ With the free [Flightradar24 integration](https://github.com/AlexandrErohin/home
 
 Each plane crosses at its own pace: airliners in the colour of their airline, small planes and helicopters, with their lights on after dark. Military ones have their own look. There are three at most at a time (two on a phone), so the landscape stays the picture. The nearest one shows its flight number and where it comes from and goes to. Tap a plane for the overview with the radar.
 
+They can cross the **photo** of your home page too: switch on *Over the photo of the home page* in the same settings. A photo doesn't say where its sky ends, so they keep to the top of the screen; a photo with plenty of sky looks best.
+
 Military planes are recognised by their transponder address, callsign and type. Many of them aren't on Flightradar24, so you won't see them all.
 
 Which label they get, and whether they fly behind your pages or in the screensaver, is in the settings of the [planes card](cards.md#planes) (*Settings → Cards → The panel's own cards → Planes*). You don't need the card on a page for it.

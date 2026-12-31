@@ -56,6 +56,7 @@ export function planesFields(p, draft, upd, { cur, put, row }) {
     <div class="sh" style="margin-top:14px">${t("In het levende landschap")}</div>
     ${row(t("In de schermbeveiliging"), box("saver"), t("de echte vliegtuigen, waar ze nu vliegen; tik er een aan voor het overzicht"))}
     ${row(t("Achter de pagina's"), box("pages"), t("op pagina's met een landschap als achtergrond"))}
+    ${row(t("Over de foto van de startpagina"), html`<input type="checkbox" .checked=${c.photo === true} @change=${e => set("photo", e.target.checked || undefined)}>`, t("bovenlangs, ook zonder landschap; het mooist bij een foto met veel lucht"))}
     ${row(t("Label"), pick(["number", "plane"].includes(c.label) ? c.label : "route", [["route", t("Vluchtnummer en route")], ["number", t("Vluchtnummer")], ["plane", t("Alleen het vliegtuig")]], v => set("label", v === "route" ? undefined : v)), t("de route staat bij het vliegtuig dat het dichtst bij is"))}`;
 }
 

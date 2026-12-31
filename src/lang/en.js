@@ -1884,6 +1884,8 @@ export default {
   "de echte vliegtuigen, waar ze nu vliegen; tik er een aan voor het overzicht": "the real planes, where they are flying now; tap one for the overview",
   "Achter de pagina's": "Behind the pages",
   "op pagina's met een landschap als achtergrond": "on pages with a landscape as their background",
+  "Over de foto van de startpagina": "Over the photo of the home page",
+  "bovenlangs, ook zonder landschap; het mooist bij een foto met veel lucht": "along the top, without a landscape too; best with a photo that has plenty of sky",
   "Vluchtnummer en route": "Flight number and route",
   "Vluchtnummer": "Flight number",
   "Alleen het vliegtuig": "Plane only",
