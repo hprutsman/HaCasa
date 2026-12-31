@@ -11,6 +11,8 @@ import { name, deviceName } from "./model.js";
 import { pendingUpdates, installUpdate } from "./features.js";
 import { pickNet, netCard, etaText } from "./extras3.js";
 import { enCfg } from "./cards2.js";
+import { BG_PAGES } from "./pagebg.js";
+import { canEdit } from "./edit.js";
 import { calendarPage } from "./calendar-page.js";
 import { labPages, labUrls, labPage } from "./lab.js";
 import { MEDIA_PAGE } from "./integrations/medialib.js";
@@ -54,7 +56,7 @@ export function renderPage(p, key) {
   const page = { agenda: calendarPage, automatiseringen: automations, sensoren: sensors, energie: energy, beveiliging: security, systeem: system }[key](p);
   return html`<section class="page">
     <header class="phead">
-      <div><div class="peb">${t("Meer")}<i class="dt"></i>${page.sub}</div><h1>${t(def.label)}</h1>${page.head || nothing}</div>
+      <div><div class="peb">${t("Meer")}<i class="dt"></i>${page.sub}</div><h1 ${BG_PAGES.includes(key) ? pressDir(p, { tap: () => {}, hold: () => canEdit(p) ? p.startEdit(key) : p.openPopup({ type: "page", key }) }) : nothing}>${t(def.label)}</h1>${page.head || nothing}</div>
       <div class="ptools">${page.tools || nothing}${def.ha ? html`<a class="pill hab" @click=${() => p.goPath(def.ha)}><ha-icon icon="mdi:open-in-new"></ha-icon><span>${t("Openen in Home Assistant")}</span></a>` : nothing}</div>
     </header>
     ${page.body}

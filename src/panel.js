@@ -15,7 +15,7 @@ import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styles } from "./styles.js";
 import { liveLayer, dimOf, blurOf, washOf, flatWash } from "./livephoto.js";
-import { pageRoom, ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
+import { pageRoom, BG_PAGES, ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
 import { situationOf, orderBySituation, nightShown, nightAlert } from "./situation.js";
 import { warningItem } from "./weather-info.js";
 import { buildRooms, buildHome, name, floorList } from "./model.js";
@@ -292,7 +292,7 @@ class HacasaNova extends LitElement {
     if (this.settings && this.draft) { this.sundo = [...(this.sundo || []), this.draft].slice(-60); this.draft = cfg; }
     else { this._resume = cfg; this.nav(this.settingsPath); }
   }
-  leaveSettings() { this.spage = null; const on = studioKey(this), k = this._cardFrom?.page === on ? this._cardFrom.back : on; this.go(k === "home" ? null : this.rooms.find(r => r.id === k)); }
+  leaveSettings() { this.spage = null; const on = studioKey(this), k = this._cardFrom?.page === on ? this._cardFrom.back : on; if (BG_PAGES.includes(k)) this.goPath("__" + k + "__"); else this.go(k === "home" ? null : this.rooms.find(r => r.id === k)); }
   /** back to the defaults (a config.json next to the panel is imported again on the next load) */
   /** back to settings from the history (Settings → Backup and info → Earlier settings); what was there goes into the history */
   async restoreSettings(u) {
@@ -396,7 +396,7 @@ class HacasaNova extends LitElement {
       this.draft = null; this.sundo = []; this.pvPage = null; this._cardFrom = null;
     }
     this.room = !pg && segs[0] !== "-" ? roomAt(segs[0]) || null : null;
-    if (!this.settings) this._backKey = this.room ? this.room.id : "home";   // the page the settings show next to them (studio.js)
+    if (!this.settings) this._backKey = this.room ? this.room.id : BG_PAGES.includes(this.page) ? this.page : "home";   // the page the settings show next to them (studio.js)
     if (this.popup?.type === "weather" && !this.popup.forecast && !this.popup.loading) this.loadForecast();
     const key = this.settings ? "settings" : this.page || (this.room ? this.room.id : "home");
     if (this._viewKey && key !== this._viewKey) ghost(this, ".title,.strip,.sfade,.page,.empty", "view-out", 240);
@@ -661,7 +661,7 @@ class HacasaNova extends LitElement {
     toSide(this);
   }
   /** every card a page can show (before hiding/ordering), for the page popup */
-  pageCards(key, down) { return key === "home" ? homeCards(this, this.home) : this.roomCards(this.rooms.find(r => r.id === key), false, down); }
+  pageCards(key, down) { return key === "home" ? homeCards(this, this.home) : BG_PAGES.includes(key) ? [] : this.roomCards(this.rooms.find(r => r.id === key), false, down); }
   /** bg: the background is saved along (the page settings), or everything is reset: the start page's photo from the wizard then moves into its page settings */
   async savePage(key, cfg, bg = !cfg) {
     const pages = { ...(this.userConfig?.pages || {}) };
@@ -1328,7 +1328,9 @@ class HacasaNova extends LitElement {
   safePopup() { try { return renderPopup(this, this.popup); } catch (e) { console.warn("[hacasa-nova] popup closed after a render error", this.popup?.type, e); noteError("popup " + this.popup?.type, e); setTimeout(() => { this.popup = null; }, 0); return nothing; } }
 
   /* ---------- edit mode: edit.js renders the strip and the bar, these hold the state and save ---------- */
-  startEdit(key) { if (studioOn(this) && !this.preview) { this.popup = null; this.drawer = false; this.searchOpen = false; this._phEdit = isPhone(); this.sopen = false; this.goPath("__settings__"); return; }   // a phone: the page itself with a bar under it, the settings as a popup (studio.js). Elsewhere the studio: settings next to this page, in edit mode
+  startEdit(key) {
+    if (BG_PAGES.includes(key)) { if (!studioOn(this) || this.preview) { this.openPopup({ type: "page", key }); return; } this.spage = { type: "page", key }; }   // a built-in page has no cards to arrange: straight to its page settings
+    if (studioOn(this) && !this.preview) { this.popup = null; this.drawer = false; this.searchOpen = false; this._phEdit = isPhone(); this.sopen = BG_PAGES.includes(key); this.goPath("__settings__"); return; }   // a phone: the page itself with a bar under it, the settings as a popup (studio.js). Elsewhere the studio: settings next to this page, in edit mode
     this.edit = true; this.editKey = key; this.editOrder = null; this.editDrag = null; this.popup = null; this.drawer = false; this.searchOpen = false; }
   stopEdit() { this.edit = false; this.editOrder = null; this.editDrag = null; }
   editing(key) { return !!this.edit && this.editKey === key && !this.settings; }

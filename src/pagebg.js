@@ -40,8 +40,10 @@ export function defaultList(p, room) { const d = defaultBg(p.config); return [..
 /** the page's own background right now, or undefined when it follows the default */
 export function ownNow(p, room) { const pc = pageBg(p.config, room ? room.id : "home"); return timedImage(pc, undefined, p.bgEnv) || pc.image || room?.pic || undefined; }
 export function bgList(p, room) { const own = ownNow(p, room); return own ? [own] : defaultList(p, room); }
-/** a built-in page with a background of its own, in the shape of a room; null = it keeps its backdrop. The calendar can have one */
+/** built-in pages that can have a background of their own; their page settings have nothing but that (popups.js pagePanel). bgPages: the ones not switched off in config c */
 export const BG_PAGES = ["agenda"];
+export const bgPages = c => BG_PAGES.filter(k => c?.pageModes?.[k] !== "off");
+/** such a page in the shape of a room; null = it keeps the plain backdrop of the built-in pages */
 export function pageRoom(p, key) { const r = { id: key, slug: key }; return BG_PAGES.includes(key) && ownNow(p, r) ? r : null; }
 /** brightness, blur, crop, overlay and whether a background from HaCasa moves: the page's, and where it leaves one alone the
  *  default's ("normal" on the page = not that). Brightness, blur and overlay come from the default on every page, also one

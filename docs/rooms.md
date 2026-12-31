@@ -124,7 +124,7 @@ A plain sensor (temperature, power, a text) becomes a **value card**: the number
 
 ## Page settings
 
-Every page has its own settings. Open them from edit mode, with the gear under **Settings → Pages**, or by holding the page title if you're not an administrator.
+Every page has its own settings. Open them from edit mode, with the gear under **Settings → Pages**, or by holding the page title if you're not an administrator. The [calendar page](pages.md) has them too, with only a background.
 
 | group | what you set there |
 |---|---|

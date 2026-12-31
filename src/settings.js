@@ -12,7 +12,7 @@ import { t, locale, LANGUAGES, timeOpts } from "./i18n.js";
 import { attentionSettings } from "./attention-settings.js";
 import { html, nothing } from "lit";
 import { labLook } from "./lab.js";
-import { LOOK_KINDS, lookKind, withLook, lookPatch, lookPagePatch, lookReset, hasOwn } from "./looks.js";
+import { LOOK_KINDS, lookKind, withLook, lookPatch, lookReset, hasOwn } from "./looks.js";
 import { domain, slug, roomSlug, SUFFIX, VERSION, labelClick } from "./util.js";
 import { topbarFields } from "./topbar.js";
 import { pagePanel } from "./popups.js";
@@ -21,7 +21,7 @@ import { bgEditor, bgLookFields, bgMoveField, washFields } from "./livephoto.js"
 import { isAbstract } from "./abstract.js";
 import { isLand } from "./saver-land.js";
 import { planesReady, planesCfg, distText } from "./planes.js";
-import { ROOM_PHOTO, HOME_PHOTO, homeOwn, pageBg, pageMode, toKind, landPages, BG_KEYS, defaultBg } from "./pagebg.js";
+import { ROOM_PHOTO, HOME_PHOTO, homeOwn, pageBg, pageMode, toKind, landPages, BG_PAGES, bgPages } from "./pagebg.js";
 import { QUICK_TYPES, QUICK_DOMAINS, triggerCandidates, selfUpdate } from "./features.js";
 import { headerSensorFields } from "./header-settings.js";
 import { PAGES, OVERVIEW_PAGES } from "./pages.js";
@@ -301,7 +301,7 @@ export function renderSettings(p) {
   const goRow = (title, state, onclick, sub) => INDEX ? nothing : side ? html`<section class="sgrp fold" data-g=${title}><h3><button @click=${onclick}><span>${title}</span><small>${state}</small><ha-icon icon="mdi:chevron-right"></ha-icon></button></h3></section>`
     : html`<section class="sgrp" data-g=${title}><h3>${title}</h3><div class="list">${fdiv(title, html`<button @click=${onclick}>${t("Instellen")}</button>`, sub)}</div></section>`;
   const go = (label, onclick) => html`<button @click=${onclick}>${label}</button>`;
-  const pageName = key => key === "home" ? t("Startpagina") : (p.rooms.find(r => r.id === key)?.name || key);
+  const pageName = key => key === "home" ? t("Startpagina") : BG_PAGES.includes(key) ? t(PAGES[key].label) : (p.rooms.find(r => r.id === key)?.name || key);
   const cardSummary = c => [c.hideWarn && t("waarschuwing uit"), c.hideUv && t("UV uit"), c.hideAqi && t("luchtkwaliteit uit"), c.name && t("naam: {n}", { n: c.name }), c.icon && t("icoon: {n}", { n: c.icon }), c.tap === "popup" && t("tikken opent details"), c.confirm && t("Eerst bevestigen").toLowerCase(), c.measureOnly && t("Alleen meten").toLowerCase(), c.hidden && t("verborgen"), c.showOn === "phone" && t("alleen op telefoon"), c.showOn === "desktop" && t("alleen op tablet en computer"), c.noColor && t("kleur uit"), c.noArt && t("albumhoes uit"), c.noMode && t("modusknoppen uit"), c.noPreset && t("thuis/weg uit"), c.live && t("live beeld"), c.noAppliance && t("apparaatfuncties uit"), c.threshold != null && t("drempel {n} W", { n: c.threshold })].filter(Boolean).join(" · ");
   const ename = id => id && hass.states[id] ? hass.states[id].attributes.friendly_name || id : null;
   const phOn = phoReady(p) || d.photos?.off === true, muOn = muPlayers(p).length > 0 || !!d.music;
@@ -328,23 +328,6 @@ export function renderSettings(p) {
   const lk = lookFor(p), ld = lk ? withLook(d, lk) : d;
   const lset = lk ? (k, v) => setAll(lookPatch(d, lk, { [k]: v })) : set, lsetAll = lk ? patch => setAll(lookPatch(d, lk, patch)) : setAll;
   const scopeRow = () => lookScope(p);
-  /** the background of the calendar page: the same choices as a room's, but without one of its own it keeps the plain backdrop of the built-in pages */
-  const calBg = () => {
-    const key = "agenda", b = ld.pages?.[key] || {}, mode = pageMode(b), base = defaultBg(ld), here = lk && hasOwn(d, lk, ["pages:" + key]);
-    const upd = patch => { const n = Object.fromEntries(Object.entries({ ...b, ...patch }).filter(([, v]) => v !== undefined));
-      if (lk) { setAll(lookPagePatch(d, lk, key, n)); return; }
-      const pages = { ...(d.pages || {}) }; if (Object.keys(n).length) pages[key] = n; else delete pages[key]; set("pages", pages); };
-    const tl = (b.times || []).filter(x => x.image).map(x => x.image), imgs = (mode === "time" ? tl : mode === "daynight" ? [b.image, b.imageNight] : [b.image]).filter(Boolean);
-    const mem = p._bgKindCal || (p._bgKindCal = {});   // what was picked comes back with its kind, also after the standard one
-    const setMode = k => { if (mode !== "default") mem.all = Object.fromEntries(BG_KEYS.map(x => [x, b[x]])); upd(k === "default" ? Object.fromEntries(BG_KEYS.map(x => [x, undefined])) : { ...(mode === "default" ? mem.all : {}), ...toKind(mem, mode === "default" ? mem.all || {} : b, k) }); };
-    return html`<div class="popup pinline bgdef"><div class="ptab">
-      ${lk ? html`<div class="form"><div class="f"><span>${t("Op {kind}", { kind: kindName(lk) })}<small>${t("wat je hieronder kiest, geldt alleen op {kind}", { kind: kindName(lk) })}</small></span>${here ? html`<button @click=${() => setAll(lookReset(d, lk, ["pages:" + key]))}>${t("Zoals alle apparaten")}</button>` : html`<span class="sval">${t("zoals alle apparaten")}</span>`}</div></div>` : nothing}
-      ${bgEditor(p, { d: b, upd, mode, modes: ["default", "one", "land", "daynight", "time"], setMode, none: t("Nog geen foto"), clear: { image: undefined, bgMode: undefined }, defSub: t("de rustige achtergrond van de ingebouwde pagina's"), def: html`<span class="sval">${t("Standaard")}</span>`,
-        pick: (cur, fn) => p.openPopup({ type: "photopick", cur, pick: id => { upd(fn(id)); p.popup = null; } }) })}
-      ${imgs.length ? html`<div class="form">${imgs.some(isAbstract) ? bgMoveField(p, b, upd, undefined, imgs.some(isLand)) : nothing}
-        ${imgs.every(x => isAbstract(x) && !isLand(x)) ? nothing : bgLookFields(p, b, upd, { base, cropBase: null, crop: !imgs.every(isAbstract), live: key })}${washFields(p, b, upd, { base, live: key })}</div>` : nothing}
-    </div></div>`;
-  };
   /** next to a setting this kind has of its own: back to what all devices have */
   const lmark = keys => lk && hasOwn(d, lk, keys) ? html`<button class="lkown" title=${t("Eigen op {kind}: terug naar alle apparaten", { kind: kindName(lk) })} aria-label=${t("Eigen op {kind}: terug naar alle apparaten", { kind: kindName(lk) })} @click=${e => { e.preventDefault(); e.stopPropagation(); setAll(lookReset(d, lk, keys)); }}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing;
   const LMARK = { [t("Thema")]: ["theme", "themeCss", "themeKeep"], [t("Kleurmodus")]: ["themeMode"], [t("Weerspiegeling")]: ["reflect", "noReflect"], [t("Lettertype")]: ["font"], [t("Weer op de pagina")]: ["pageWeather"], [t("Rijen kaarten")]: ["cardRows"], [t("Zijmarges")]: ["sideMargin"], [t("Animaties")]: ["noMotion"], [t("Prestatiemodus")]: ["perfMode"] };
@@ -398,12 +381,11 @@ export function renderSettings(p) {
     rooms: () => html`
       ${grp(t("Standaardachtergrond"), () => html`${innerWidth <= 900 || lk ? html`<div class="list">${scopeRow()}${lk ? fdiv(t("Op {kind}", { kind: kindName(lk) }), hasOwn(d, lk, ["roomImage", "pageBg"]) ? html`<span class="sval">${t("eigen achtergrond")}</span>${lmark(["roomImage", "pageBg"])}` : html`<span class="sval">${t("zoals alle apparaten")}</span>`, t("wat je hieronder kiest, geldt alleen op {kind}", { kind: kindName(lk) })) : nothing}</div>` : nothing}${defBg(ld, lsetAll)}`, { bare: true, foot: t("voor de startpagina en elke kamer zonder eigen achtergrond; een eigen achtergrond kies je per pagina met het tandwiel. In een pad wordt {slug} de naam van de kamer.", { slug: "{slug}" }) })}
       ${grp(t("Pagina's"), () => html`
-        <ul class="rooms">${["home", ...p.rooms.map(r => r.id)].map(key => { const pc = d.pages?.[key] || {}; const n = (pc.hidden || []).length, o = (pc.order || []).length, tk = Object.values(pc.ticker || {}).filter(v => v === false).length;
+        <ul class="rooms">${["home", ...p.rooms.map(r => r.id), ...bgPages(d)].map(key => { const pc = d.pages?.[key] || {}; const n = (pc.hidden || []).length, o = (pc.order || []).length, tk = Object.values(pc.ticker || {}).filter(v => v === false).length;
           return html`<li class="on"><span>${pageName(key)}<small>${[pc.title && t("titel: {t}", { t: pc.title }), pageMode(pageBg(d, key)) !== "default" && t("eigen achtergrond"), n && t("{n} verborgen", { n }), o && t("eigen volgorde"), tk && t("{n} meldingen uit", { n: tk }), (pc.lines || []).length && t("{n} eigen regels", { n: pc.lines.length })].filter(Boolean).join(" · ") || t("standaard")}</small></span>
             ${Object.keys(pc).length || (key === "home" && homeOwn(d)) ? html`<button class="ib" title=${t("Herstel")} aria-label=${t("Herstel")} @click=${() => { const pages = { ...d.pages }; delete pages[key]; setAll({ pages, ...(key === "home" && homeOwn(d) ? { homeImage: HOME_PHOTO } : {}) }); }}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing}<button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "page", key })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li>`; })}
           <li class="on"><span>${t("Sensoren")}</span><button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "sensorPageSettings" })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li></ul>`,
         { foot: t("per pagina: titel, foto, kop, kaarten en de meldingenregel. Sneller: houd de titel van een pagina ingedrukt.") })}
-      ${grp(t("Achtergrond van de agenda"), calBg, { bare: true, foot: t("alleen voor de agendapagina") })}
       ${grp(t("Extra pagina's"), () => [["media", t("Mediatheek"), t("films en series van je mediaserver"), true], ["music", t("Muziek"), t("je bibliotheek uit Music Assistant"), muOn], ["photos", t("Foto's"), t("uit de mediabronnen van Home Assistant"), phOn]].filter(x => x[3]).map(([k, l, sub]) => { const c = d[k] || {}, cur = c.off === true ? "off" : c.room === false ? "more" : "bar";
           return field(l, houseLock(pills([{ v: "bar", l: t("in de kamerbalk") }, { v: "more", l: t("onder Meer") }, { v: "off", l: t("uit") }], cur, "bar", v => set(k, { ...c, off: v === "off" ? true : undefined, room: v === "more" ? false : undefined }))),
             houseEditable() ? sub : `${sub} · ${t("alleen een beheerder kan dit wijzigen")}`, houseMark()); }).concat(
@@ -588,8 +570,8 @@ export function renderSettings(p) {
         ${ad ? nothing : p.thEd && tab === "look" && !results ? html`<button class="sback pgback" @click=${() => { p.thEd = null; toTop(p); }}><ha-icon icon="mdi:chevron-left"></ha-icon>${cat.label}</button>
         <div class="shead"><ha-icon icon="mdi:palette-outline"></ha-icon><div><h2>${t("Eigen thema")}</h2><p>${t("Eén CSS-bestand dat HaCasa restylet. Wat je kiest zie je meteen in het voorbeeld.")}</p></div></div>
         <div class="scols one">${themeEditor(p)}</div>` : sp ? html`${p._phEdit ? nothing : html`<button class="sback pgback" @click=${() => { p.spage = null; p.sgrpOpen = null; toTop(p); }}><ha-icon icon="mdi:chevron-left"></ha-icon>${cat.label}</button>`}
-        <div class="shead"><ha-icon icon=${sp.key === "home" ? "mdi:home-outline" : hass.areas?.[sp.key]?.icon || "mdi:door-open"}></ha-icon><div><h2>${pageName(sp.key)}</h2><p>${t("Instellingen van deze pagina: kop, achtergrond, kaarten en de meldingenregel")}</p></div></div>
-        <div class="scols">${p._phEdit ? nothing : addButton(p, sp.key)}${pagePanel(p, sp, true)}</div>` : html`${cat.in && !ad ? html`<button class="sback pgback" @click=${() => leaveFest(p)}><ha-icon icon="mdi:chevron-left"></ha-icon>${p._festFrom?.spage ? pageName(p._festFrom.spage.key) : cats.find(c => c.id === (p._festFrom?.stab || cat.in))?.label}</button>` : nothing}<div class="shead"><ha-icon icon=${cat.icon}></ha-icon><div><h2>${cat.label}</h2><p>${cat.note || cat.sub}${split && HOUSE_TABS.has(cat.id) ? html` <b class="shouse-n">${t("Deze instellingen gelden voor iedereen in huis.")}</b>` : nothing}</p></div></div>
+        <div class="shead"><ha-icon icon=${sp.key === "home" ? "mdi:home-outline" : BG_PAGES.includes(sp.key) ? PAGES[sp.key].icon : hass.areas?.[sp.key]?.icon || "mdi:door-open"}></ha-icon><div><h2>${pageName(sp.key)}</h2><p>${BG_PAGES.includes(sp.key) ? t("de achtergrond van deze pagina") : t("Instellingen van deze pagina: kop, achtergrond, kaarten en de meldingenregel")}</p></div></div>
+        <div class="scols">${p._phEdit || BG_PAGES.includes(sp.key) ? nothing : addButton(p, sp.key)}${pagePanel(p, sp, true)}</div>` : html`${cat.in && !ad ? html`<button class="sback pgback" @click=${() => leaveFest(p)}><ha-icon icon="mdi:chevron-left"></ha-icon>${p._festFrom?.spage ? pageName(p._festFrom.spage.key) : cats.find(c => c.id === (p._festFrom?.stab || cat.in))?.label}</button>` : nothing}<div class="shead"><ha-icon icon=${cat.icon}></ha-icon><div><h2>${cat.label}</h2><p>${cat.note || cat.sub}${split && HOUSE_TABS.has(cat.id) ? html` <b class="shouse-n">${t("Deze instellingen gelden voor iedereen in huis.")}</b>` : nothing}</p></div></div>
         <div class="scols">${content[tab]()}</div>`}
       </div>
     </div>

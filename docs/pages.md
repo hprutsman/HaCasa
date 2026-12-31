@@ -15,7 +15,7 @@ Everyone's coming weeks on one page: a column per day, one, two or four weeks un
 
 Choose the calendars under **Settings → Connections → Calendars**, and drag them into the order you want for the buttons. Their colours are the ones set in Home Assistant, and the week starts on the day set in your Home Assistant profile. On a phone the page is a list.
 
-The page can have a **background** of its own, under **Settings → Pages → Calendar background**: one photo, a landscape, day and night, or by time of day, with the same [brightness, blur and overlay](photos.md#brightness-blur-crop-and-overlay) as a room.
+The page can have a **background** of its own, in its [page settings](rooms.md#page-settings) like every room: hold the title, or use the gear next to **Calendar** under **Settings → Pages**. Choose one photo, a landscape, day and night, or by time of day, with the same [brightness, blur and overlay](photos.md#brightness-blur-crop-and-overlay) as a room.
 
 ## Security
 

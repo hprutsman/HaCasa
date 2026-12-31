@@ -8,6 +8,7 @@ import { html, nothing } from "lit";
 import { t } from "./i18n.js";
 import { studioOn } from "./studio.js";
 import { isPhone } from "./util.js";
+import { BG_PAGES } from "./pagebg.js";
 import { applyGlobal } from "./card-globals.js";
 import { addPopup, CARD_TYPES } from "./edit.js";
 import { addForm, entityOf, previewTemplates } from "./popups.js";
@@ -45,7 +46,7 @@ const cardOn = (p, page, id) => { const hid = isHid(p, page); return p.pageCards
 /** a card's settings that were just opened as a popup (panel.js openCardForm): into the side panel, with the page that has the card */
 export function toSide(p, from) {
   const pop = p.popup; if (!pop?.form || pop.adding || !inSide(p)) return;
-  const id = entityOf(pop), was = p.sadd?.editing, here = p.studioKey(), page = [here, "home", ...p.rooms.map(r => r.id)].find(k => cardOn(p, k, id)) || here;
+  const id = entityOf(pop), was = p.sadd?.editing, on = p.studioKey(), here = BG_PAGES.includes(on) ? "home" : on, page = [here, "home", ...p.rooms.map(r => r.id)].find(k => cardOn(p, k, id)) || here;
   p.openPopup({ ...pop, menu: false, editing: { page, key: id, from: was?.from || from || { page: !!p.spage, open: !!p.sopen } } });
 }
 const madeOf = (p, id) => { const m = /^(group|graph):(.+)$/.exec(id || ""); return m ? { kind: m[1] + "s", def: (p.config[m[1] + "s"] || []).find(g => g.id === m[2]) || null } : null; };

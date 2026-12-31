@@ -51,7 +51,6 @@ const HOME = { attention: "Aandacht", lowBattery: "Aandacht", quick: "Snelle act
   doorbell: ["dev", "Deurbel / camera-popup"], bannerSensors: ["dev", "Bewegingsbalk"], nowPlaying: ["look", "Zwevende mediaspeler"] };
 function whereOf(path) {
   const [a, b] = path;
-  if (a === "pages" && b === "agenda") return { tab: "rooms", grp: "Achtergrond van de agenda" };
   if (a === "pages") return { tab: "rooms", page: b };
   if (a === "idleMinutes") return { tab: "saver", grp: "Wanneer" };
   if (a === "saver") return { tab: "saver", grp: SAVER[b] };

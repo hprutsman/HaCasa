@@ -11,7 +11,7 @@ import { mlibHelp } from "./integrations/medialib.js";
 import { muSpeakers, muPlaylists } from "./integrations/musiclib.js";
 import { PAGES, SENSOR_PAGE_SETTINGS, SENSOR_PAGE_DOMAINS, sensorPageDefaultIds, libHidden } from "./pages.js";
 import { bgEditor, bgLookFields, bgMoveField, washFields, liveEditor } from "./livephoto.js";
-import { BG_KEYS, pageBg, pageMode, toKind, defaultBg, defaultList } from "./pagebg.js";
+import { BG_KEYS, BG_PAGES, pageBg, pageMode, toKind, defaultBg, defaultList } from "./pagebg.js";
 import { isAbstract } from "./abstract.js";
 import { isLand } from "./saver-land.js";
 import { planesPopup } from "./planes-pop.js";
@@ -338,7 +338,8 @@ function haCamPlayer(p) {
 /** what the More menu offers: edit this page, the overview pages, the user's own links, Home Assistant and settings (popup and phone drawer) */
 export const moreItems = p => [
   ...(canEdit(p) && p.page === "sensoren" ? [{ label: t("Sensoren bewerken"), sub: t("sensoren toevoegen of verbergen"), icon: "mdi:pencil-outline", wide: true, action: () => p.openPopup({ type: "sensorPageSettings" }) }] : []),
-  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, { key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }];
+  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []),
+  ...(canEdit(p) && BG_PAGES.includes(p.page) ? [{ label: t("Pagina instellen"), sub: t("de achtergrond van deze pagina"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.page) }] : []), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, { key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }];
 
 const ONE_ENTITY = ["switch", "fan", "lock", "vacuum", "humidifier", "cover", "climate", "sensor"];
 export function renderPopup(p, pop) {
@@ -731,7 +732,8 @@ export function renderPopup(p, pop) {
  *  change goes straight into the studio's draft (see openPopup in panel.js) */
 export function pagePanel(p, pop, side = false) {
   const hass = p.hass;
-  const key = pop.key, isHome = key === "home", r = isHome ? null : p.rooms.find(x => x.id === key); if (!isHome && !r) return nothing;
+  const key = pop.key, isHome = key === "home", own = BG_PAGES.includes(key), r = isHome ? null : own ? { id: key, name: t(PAGES[key].label) } : p.rooms.find(x => x.id === key);   // own: a built-in page, which has only a background to set
+  if (!isHome && !r) return nothing;
   // the background can be for some devices only (picked above the preview, looks.js): it then reads and writes what that kind has;
   // the rest of the page is the same on every device. Another choice there starts the draft again
   const lk = lookFor(p), raw = p.rawConfig || p.config, view = lk ? withLook(raw, lk) : raw;
@@ -743,7 +745,7 @@ export function pagePanel(p, pop, side = false) {
   const drag = (ev, k) => dragRows(ev, k, order => p.openPopup({ ...pop, draft: { ...d, order }, drag: k }), order => p.openPopup({ ...pop, draft: { ...d, order }, drag: undefined }));
   const kinds = TICKER_KINDS()[isHome ? "home" : "room"];
   // one page, five tabs; the options of a tab show only there, the buttons stay at the bottom
-  const tab = pop.tab || "head", tabs = [["head", t("Kop")], ["widget", t("Widget")], ["bg", t("Achtergrond")], ["cards", t("Kaarten")], ["ticker", t("Meldingenregel")], ["dyn", t("Dynamisch")]];
+  const tab = own ? "bg" : pop.tab || "head", tabs = own ? [["bg", t("Achtergrond")]] : [["head", t("Kop")], ["widget", t("Widget")], ["bg", t("Achtergrond")], ["cards", t("Kaarten")], ["ticker", t("Meldingenregel")], ["dyn", t("Dynamisch")]];
   const opt = (k, list) => html`<div class="seg">${list.map(([v, l]) => html`<button class=${(d[k] ?? "") === v ? "on" : ""} @click=${() => upd({ [k]: v || undefined })}>${l}</button>`)}</div>`;
   const body = {
     head: () => html`<div class="ptab">
@@ -759,30 +761,30 @@ export function pagePanel(p, pop, side = false) {
           <button class="addline" @click=${() => upd({ lines: [...(d.lines || []), { icon: "mdi:text", text: "" }] })}>${t("+ eigen regel")}</button></div>
         ${pillEditor(p, pop, key, d, upd)}
         </div>`,
-    bg: () => { const mode = pageMode(d), def = p.pickBg(r?.pic ? [r.pic] : defaultList(p, r)), base = d.image || def.raw, tl = (d.times || []).filter(x => x.image);
+    bg: () => { const mode = pageMode(d), def = own ? {} : p.pickBg(r?.pic ? [r.pic] : defaultList(p, r)), base = d.image || def.raw, tl = (d.times || []).filter(x => x.image);
       // a colour field from HaCasa has nothing to dim, blur or crop; a live landscape can be dimmed and blurred
-      const imgs = mode === "time" ? (tl.length ? tl.map(x => x.image) : [base]) : mode === "daynight" ? [base, d.imageNight || base] : [base];
-      const own = imgs.every(x => isAbstract(x) && !isLand(x));   // only HaCasa's colour fields on this page
+      const imgs = (mode === "time" ? (tl.length ? tl.map(x => x.image) : [base]) : mode === "daynight" ? [base, d.imageNight || base] : [base]).filter(x => x || !own);
+      const field1 = imgs.every(x => isAbstract(x) && !isLand(x));   // only HaCasa's colour fields on this page
       // back to the default: what was picked is put aside, so choosing another kind brings it back (until the panel is closed)
       const aside = p._bgAside || (p._bgAside = {}), off = Object.fromEntries(BG_KEYS.map(k => [k, undefined]));
       const toDefault = () => { aside[key] = Object.fromEntries(BG_KEYS.map(k => [k, d[k]])); return { ...off, applyAll: undefined }; };
       const mem = p._bgKind || (p._bgKind = {}), from = mode === "default" ? aside[key] || {} : {};   // and a landscape and a photo each come back with their own kind
       const setMode = k => upd(k === "default" ? toDefault() : { ...from, ...toKind(mem[key] || (mem[key] = {}), mode === "default" ? from : d, k) });
-      const follows = mode === "default" && !r?.pic ? defaultBg(view) : null, land = imgs.every(isLand), live = side ? key : undefined;
+      const follows = mode === "default" && !r?.pic && !own ? defaultBg(view) : null, land = imgs.every(isLand), live = side ? key : undefined;
       const lookBase = defaultBg(view);   // brightness, blur and overlay: the default's until this page sets its own (pagebg.js lookOf)
       const pick = (c, fn) => p.openPopup({ type: "photopick", cur: c, back: { ...pop, draft: d }, pick: id => p.openPopup({ ...pop, draft: { ...d, ...fn(id) } }) });
       const ownHere = lk && hasOwn(raw, lk, ["pages:" + key]), backToAll = async () => { await p.saveUser(lookReset(p.rawConfig || p.config, lk, ["pages:" + key])); p.openPopup({ ...pop, draft: undefined }); };
       return html`<div class="ptab">
         ${lk || innerWidth <= 900 ? html`<div class="form">${lookScope(p)}${lk ? html`<div class="f"><span>${t("Op {kind}", { kind: kindName(lk) })}<small>${t("wat je hieronder kiest, geldt alleen op {kind}", { kind: kindName(lk) })}</small></span>${ownHere ? html`<button @click=${backToAll}>${t("Zoals alle apparaten")}</button>` : html`<span class="sval">${t("zoals alle apparaten")}</span>`}</div>` : nothing}</div>` : nothing}
-        ${bgEditor(p, { d, upd, pick, mode, modes: ["default", "one", "land", "daynight", "time", "live"], setMode, none: t("Nog geen foto"), placeholder: t("tot je er een kiest blijft de standaardachtergrond staan"), clear: { image: undefined, bgMode: undefined },
-          def: bgTile(p, def, r?.pic ? t("de foto van deze ruimte in Home Assistant") : t("standaardachtergrond")), live: () => liveEditor(p, pop, d, upd, p.bgUrl(r)), abs: isAbstract(base), tryAt: side ? "page:" + key : undefined })}
-        <div class="form" style="margin-top:8px">
+        ${bgEditor(p, { d, upd, pick, mode, modes: ["default", "one", "land", "daynight", "time", ...(own ? [] : ["live"])], setMode, none: t("Nog geen foto"), placeholder: own ? "" : t("tot je er een kiest blijft de standaardachtergrond staan"), clear: { image: undefined, bgMode: undefined },
+          defSub: own ? t("de rustige achtergrond van de ingebouwde pagina's") : undefined, def: own ? html`<span class="sval">${t("Standaard")}</span>` : bgTile(p, def, r?.pic ? t("de foto van deze ruimte in Home Assistant") : t("standaardachtergrond")), live: () => liveEditor(p, pop, d, upd, p.bgUrl(r)), abs: isAbstract(base), tryAt: side ? "page:" + key : undefined })}
+        ${own && (mode === "default" || !imgs.length) ? nothing : html`<div class="form" style="margin-top:8px">
           ${imgs.some(isAbstract) ? bgMoveField(p, d, upd, follows?.bgMove, imgs.some(isLand)) : nothing}
-          ${own ? nothing : bgLookFields(p, d, upd, { base: lookBase, cropBase: follows, crop: !imgs.every(isAbstract), live })}
+          ${field1 ? nothing : bgLookFields(p, d, upd, { base: lookBase, cropBase: follows, crop: !imgs.every(isAbstract), live })}
           ${washFields(p, d, upd, { base: lookBase, live })}
-          ${land ? nothing : field(t("Weer op de pagina"), opt("weather", [["", t("zoals ingesteld")], ["on", t("aan")], ["off", t("uit")]]), t("regen, sneeuw en mist over de foto; de standaard staat in Instellingen → Weergave"))}
+          ${land || own ? nothing : field(t("Weer op de pagina"), opt("weather", [["", t("zoals ingesteld")], ["on", t("aan")], ["off", t("uit")]]), t("regen, sneeuw en mist over de foto; de standaard staat in Instellingen → Weergave"))}
           ${mode === "default" || (mode === "one" && !d.image) ? nothing : field(t("Voor alle pagina's gebruiken"), check(!!d.applyAll, v => upd({ applyAll: v || undefined })), d.applyAll ? t("bij opslaan krijgen de startpagina en alle kamers deze achtergrond") : t("deze achtergrond bij opslaan ook op de startpagina en alle kamers zetten"))}
-        </div>
+        </div>`}
         </div>`; },
     cards: () => html`<div class="ptab">
         <div class="form">${field(t("Rijen kaarten"), opt("cardRows", [["", t("zoals ingesteld")], ["1", t("1 rij")], ["2", t("2 rijen")]]), t("op een groot scherm; anders de keuze in Instellingen → Weergave"))}
@@ -804,13 +806,13 @@ export function pagePanel(p, pop, side = false) {
         </div>`,
   };
   if (side) {
-    const fold = (k, l) => { const id = "page|" + k, open = p.sgrpOpen === id;
-      return html`<section class=${open ? "sgrp fold open" : "sgrp fold"} data-g=${l}><h3><button aria-expanded=${open ? "true" : "false"} @click=${() => { p.sgrpOpen = open ? null : id; p.requestUpdate(); }}><span>${l}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button></h3>${open ? html`<div class="popup pinline pagep">${body[k]()}</div>` : nothing}</section>`; };
+    const fold = (k, l) => { const id = "page|" + k, open = own ? p.sgrpOpen !== "-" : p.sgrpOpen === id;   // the only one there is starts open
+      return html`<section class=${open ? "sgrp fold open" : "sgrp fold"} data-g=${l}><h3><button aria-expanded=${open ? "true" : "false"} @click=${() => { p.sgrpOpen = open ? (own ? "-" : null) : id; p.requestUpdate(); }}><span>${l}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button></h3>${open ? html`<div class="popup pinline pagep">${body[k]()}</div>` : nothing}</section>`; };
     return html`${tabs.map(([k, l]) => fold(k, l))}
       <div class="pgreset"><button @click=${() => p.savePage(key, null).then(() => { p.spage = { type: "page", key }; })}><ha-icon icon="mdi:restore"></ha-icon>${t("Deze pagina herstellen")}</button></div>`;
   }
-  return html`<div class="popup wide pagep"><h2>${t("Pagina instellen")} ${hbtns(p, pop)}</h2><div class="big">${isHome ? t("Startpagina") : r.name}</div><div class="sub">${t("Titel, foto, kaarten en de meldingenregel van deze pagina")}</div>
-    <div class="seg ptabs" role="tablist">${tabs.map(([k, l]) => html`<button role="tab" aria-selected=${k === tab ? "true" : "false"} class=${k === tab ? "on" : ""} @click=${() => p.openPopup({ ...pop, draft: d, tab: k })}>${l}</button>`)}</div>
+  return html`<div class="popup wide pagep"><h2>${t("Pagina instellen")} ${hbtns(p, pop)}</h2><div class="big">${isHome ? t("Startpagina") : r.name}</div><div class="sub">${own ? t("de achtergrond van deze pagina") : t("Titel, foto, kaarten en de meldingenregel van deze pagina")}</div>
+    ${own ? nothing : html`<div class="seg ptabs" role="tablist">${tabs.map(([k, l]) => html`<button role="tab" aria-selected=${k === tab ? "true" : "false"} class=${k === tab ? "on" : ""} @click=${() => p.openPopup({ ...pop, draft: d, tab: k })}>${l}</button>`)}</div>`}
     ${body[tab]()}
     <div class="foot"><div class="modes n3">
       <button class="on" @click=${() => commitPage(p, key, d)}>${t("Opslaan")}</button>
