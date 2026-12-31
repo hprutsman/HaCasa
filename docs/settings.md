@@ -178,7 +178,7 @@ When you use the [dashboard card](installation.md#2b-dashboard-card), its `confi
 | `home.temperature`, `home.humidity` | sensors for the header (default: average of the rooms) |
 | `home.scenes` | list of scene ids |
 | `home.waste` | list of `{entity, label}` (leave out to let HaCasa find them) |
-| `home.energy` | `{power, today, returned, gas, solar, solarToday, battery, batteryPower, powerIs}` sensor ids; `powerIs` is `grid` (default) or `house` |
+| `home.energy` | `{power, today, returned, gas, solar, solarToday, battery, batteryPower, powerIs}` sensor ids; `powerIs` is `grid` (default) or `house`; `hideReturned` and `hideGas` leave those tiles off the energy page |
 | `cards.todo`, `cards.ev`, `cards.garden` | `{entity}`; `{name, battery, range, power, charging, plug, finish, switch}`; `{zones, next, rain}` (the card settings of those cards) |
 | `home.lowBattery` | battery percentage that counts as low (default 20) |
 | `more` | extra links: `{label, sub, icon, path}` |

@@ -113,15 +113,15 @@ function energy(p) {
   const kpis = [
     kpi({ icon: "mdi:flash-outline", svg: "electric", em: t("Nu"), v: en.power ? fmt(val(en.power), 0) : "–", unit: "W", n: eh.peak ? t("piek vandaag {w} W om {t}", { w: fmt(eh.peak.v, 0), t: eh.peak.t.toLocaleTimeString(locale(), timeOpts()) }) : "", on: !!en.power, spark: nowH, tap: en.power ? () => p.moreInfo(en.power.entity_id) : null }),
     kpi({ icon: "mdi:home-import-outline", svg: "home", em: t("Verbruik"), v: fmt(val(en.today)), unit: "kWh", n: t("vandaag"), bar: eh.total ? Math.min(100, val(en.today) / Math.max(eh.total, 1) * 100) : null, tap: en.today ? () => p.moreInfo(en.today.entity_id) : null }),
-    kpi({ icon: "mdi:solar-power-variant-outline", svg: "solar", em: t("Zon"), v: fmt(val(en.returned)), unit: "kWh", n: t("teruggeleverd"), tap: en.returned ? () => p.moreInfo(en.returned.entity_id) : null }),
-    kpi({ icon: "mdi:fire", svg: "gas", em: t("Gas"), v: fmt(val(en.gas)), unit: "m³", n: t("vandaag"), tap: en.gas ? () => p.moreInfo(en.gas.entity_id) : null }),
+    en.returned && !ecfg.hideReturned ? kpi({ icon: "mdi:solar-power-variant-outline", svg: "solar", em: t("Zon"), v: fmt(val(en.returned)), unit: "kWh", n: t("teruggeleverd"), tap: () => p.moreInfo(en.returned.entity_id) }) : null,
+    en.gas && !ecfg.hideGas ? kpi({ icon: "mdi:fire", svg: "gas", em: t("Gas"), v: fmt(val(en.gas)), unit: "m³", n: t("vandaag"), tap: () => p.moreInfo(en.gas.entity_id) }) : null,
     price && val(en.today) != null ? kpi({ icon: "mdi:counter", svg: "counter", em: t("Kosten"), v: money(p, val(en.today) * price), n: t("vandaag · {p} / kWh", { p: money(p, price) }) }) : null,
   ].filter(Boolean);
   const plugs = p.rooms.flatMap(r => r.ents.appliances.filter(a => a.power && !a.op)).map(a => { const h = p.plugHist?.[a.id]; if (!h || Date.now() - h.at > 5 * 60000) p.loadPlug(a.id, a.power.id, energyOf(p, a.device)?.entity_id); return { a, h }; }).filter(x => x.h?.today != null).sort((x, y) => y.h.today - x.h.today);
   return { sub: en.power ? t("{v} nu · {k} vandaag", { v: `${fmt(val(en.power), 0)} W`, k: `${fmt(val(en.today))} kWh` }) : t("Kies de energiesensoren bij HaCasa instellingen"),
     body: html`
       <div class="kpis">${kpis}</div>
-      ${use.length ? html`<div class="chart"><h3>${t("Per uur")}<b>${t("verbruik en opwek")}</b></h3>
+      ${use.length ? html`<div class="chart"><h3>${t("Per uur")}<b>${sun.length ? t("verbruik en opwek") : t("verbruik")}</b></h3>
         <div class="hbwrap">${hbars(use, max)}${sun.length ? hbars(sun, max, "sun") : nothing}</div>
         <div class="bx"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
         <div class="legend"><span><i style="background:var(--hc-fill-7)"></i>${t("verbruik")}</span>${sun.length ? html`<span><i style="background:color-mix(in srgb, color-mix(in srgb, var(--hc-warn) 59%, white) 75%, transparent)"></i>${t("zon")}</span>` : nothing}<span><i style="background:var(--hc-ink)"></i>${t("nu")}</span></div></div>` : nothing}

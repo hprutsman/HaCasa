@@ -92,7 +92,7 @@ Administrators decide what is on it: **Choose** hides or shows a sensor right on
 
 ![Energy](assets/screenshots/energy.png)
 
-Power now, consumption and solar return today, gas, today per hour from the recorder, and the biggest consumers right now. Choose the sensors under **Settings → Connections → Energy**.
+Power now, consumption and solar return today, gas, today per hour from the recorder, and the biggest consumers right now. Choose the sensors under **Settings → Connections → Energy**. Solar and gas are only there when they have a sensor, and a switch below that sensor hides them.
 
 !!! tip
     The per-hour chart needs long-term statistics on the energy sensor (any sensor with a `state_class`).
