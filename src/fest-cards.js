@@ -7,16 +7,22 @@ import * as F from "./fest-figures.js";
 import { edgeOf, snowcap, grass, litter, bough, fir, bauble } from "./fest-edges.js";
 import { sticker } from "./fest-land.js";
 const { sin, BULB, glow, screen, hang, pennant } = T, S = F.plain;
-const ORANGE = [[244, 130, 36], [250, 162, 74], [250, 250, 246]], RED = [206, 46, 54], PINK = [[226, 84, 106], [244, 150, 164], [200, 50, 80]];
+const ORANGE = [[244, 130, 36], [250, 162, 74], [250, 250, 246]], RED = [206, 46, 54], PARTY = T.PARTY, PINK = [[226, 84, 106], [244, 150, 164], [200, 50, 80]];
 
 /** what lies along the top of a card: [draw(g, the card's edge, which), how deep a figure stands in it] */
 const EDGE = {
-  christmas: [(g, e, i) => snowcap(g, e, i + 1), 7], easter: [(g, e, i) => grass(g, e, i + 3, ["daffodil", "tulip", "daffodil"]), 0], halloween: [(g, e, i) => litter(g, e, i, "leaf"), 0], newyear: [(g, e, i) => litter(g, e, i, "gold", 1.6), 0], valentine: [(g, e, i) => litter(g, e, i, "rose", 1.2), 0], king: [(g, e, i) => litter(g, e, i, "orange", 1.5), 0], sint: [(g, e, i) => litter(g, e, i, "nut", 1.3), 0],
+  birthday: [(g, e, i) => litter(g, e, i, "party", 1.6), 0], christmas: [(g, e, i) => snowcap(g, e, i + 1), 7], easter: [(g, e, i) => grass(g, e, i + 3, ["daffodil", "tulip", "daffodil"]), 0], halloween: [(g, e, i) => litter(g, e, i, "leaf"), 0], newyear: [(g, e, i) => litter(g, e, i, "gold", 1.6), 0], valentine: [(g, e, i) => litter(g, e, i, "rose", 1.2), 0], king: [(g, e, i) => litter(g, e, i, "orange", 1.5), 0], sint: [(g, e, i) => litter(g, e, i, "nut", 1.3), 0],
 };
 
 const ghostUp = (g, t, x, y, k) => T.ghost(g, t, x, y, .86 * k, .94);
 /** per holiday, what stands on a card: one set per card, round and round. at(u): x across the card, y: the ground, k: the size */
 const SET = {
+  birthday: [
+    (g, t, at, y, k) => { F.cake(g, S, t, at(.84), y, 1.12 * k); F.partyHat(g, S, at(.66), y, .84 * k, 1, -.08); },
+    (g, t, at, y, k) => { F.tied(g, S, t, at(.14), y, k, [[-14, 46, 11, PARTY[0]], [12, 55, 12, PARTY[2]], [0, 34, 10, PARTY[1]]]); T.gift(g, S, at(.82), y, 26 * k, 20 * k, PARTY[2], [252, 240, 214]); T.gift(g, S, at(.9), y, 17 * k, 28 * k, PARTY[0], [252, 226, 150]); },
+    (g, t, at, y, k) => { F.cupcake(g, S, t, at(.1), y, k, 0); F.cupcake(g, S, t + 1, at(.1) + 25 * k, y, k, 3); F.teddy(g, S, t, at(.86), y, k); },
+    (g, t, at, y, k) => { T.gift(g, S, at(.14), y, 28 * k, 22 * k, PARTY[4], [252, 240, 214]); F.partyHat(g, S, at(.27), y, .9 * k, 2, .1); F.tied(g, S, t, at(.87), y, k, [[-13, 43, 11, PARTY[3]], [12, 52, 11, PARTY[4]], [0, 32, 9, PARTY[1]]]); },
+  ],
   halloween: [
     (g, t, at, y, k) => { T.pumpkin(g, S, at(.86), y, 17 * k, 1, 1, t, 3, .7); T.pumpkin(g, S, at(.73), y, 11 * k, 1, 2, t, 8, .7); F.candle(g, S, t, at(.95), y, k, 18, 1); },
     (g, t, at, y, k) => { F.cat(g, S, t, at(.2), y, k); F.candle(g, S, t, at(.86), y, k, 24, 2); F.candle(g, S, t, at(.91), y, k, 15, 3); },
@@ -90,16 +96,20 @@ const CORNER = {
   valentine: (g, t) => strings(g, t, "valentine", [[18, 176, 5], [46, 122, 4], [74, 72, 2]]),
   sint: (g, t) => strings(g, t, "sint", [[20, 168, 4], [50, 108, 3]], 1.1),
   easter(g, t) { branch(1)(g, t); for (const [x, y, l, i] of [[34, 60, 46, 0], [66, 34, 40, 2], [16, 110, 52, 4]]) { const a = sin(t * .9 + i) * .05; g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = css([250, 244, 236], .8); g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, l); g.stroke(); T.egg(g, S, 0, l + 22, 8.6, i); g.restore(); } },
+  birthday: (g, t) => F.tied(g, S, t, 34, 232, 1, [[-14, 92, 15, PARTY[0]], [16, 108, 16, PARTY[2]], [2, 70, 14, PARTY[1]], [2, 134, 14, PARTY[4]]]),
   king: (g, t) => F.tied(g, S, t, 34, 232, 1, [[-14, 92, 15, ORANGE[0]], [16, 108, 16, ORANGE[1]], [2, 70, 14, ORANGE[2]], [2, 134, 14, ORANGE[0]]]),
   0: (g, t, side, season, frost) => branch(frost ? 0 : "fir")(g, t), 1: branch(1), 2: branch(2), 3: branch(3),
 };
+/** pennants along the whole top of the screen; col(i): their colours */
+const flags = (g, t, w, col) => { for (let s = 0; s < 3; s++) hang(g, [w * s / 3, -8], [w * (s + 1) / 3, -8], 18, 15, (x, y, a, i) => pennant(g, x, y, a, 21, 25, css(col(i + s))), css([60, 50, 46], .7), t); };
 /** along the whole top of the screen */
 const TOP = {
   christmas(g, t, w) { for (const [r, y0, sag, n] of [[0, -12, 34, 15], [1, -22, 22, 12]]) for (let s = 0; s < 3; s++) hang(g, [w * (s / 3 - r * .12), y0], [w * ((s + 1) / 3 + r * .05), y0], sag, n, (x, y, _, i) => { const k = BULB[(i + s) % 5]; screen(g, () => glow(g, x, y + 7, 24, k, .7 + .3 * sin(t * 1.5 + i * 2 + s))); g.fillStyle = css(k); ell(g, x, y + 7, 3.9, 5.4); g.fillStyle = css([44, 54, 48]); g.fillRect(x - 2, y - 1, 4, 4); }, css([30, 40, 34], .8), t); },
-  king(g, t, w) { for (let s = 0; s < 3; s++) hang(g, [w * s / 3, -8], [w * (s + 1) / 3, -8], 18, 15, (x, y, a, i) => pennant(g, x, y, a, 21, 25, css(i % 5 === 4 ? ORANGE[2] : ORANGE[i % 2])), css([60, 50, 46], .7), t); },
+  king: (g, t, w) => flags(g, t, w, i => i % 5 === 4 ? ORANGE[2] : ORANGE[i % 2]),
+  birthday: (g, t, w) => flags(g, t, w, i => PARTY[i % 5]),
 };
 /** frost: there is snow on the winter branch. q: the size; phone: the corners are full there, so only what hangs along the top and a small branch or web */
 export function festCorners(g, t, w, { day, season, frost }, q, phone) {
-  const what = day || season; g.save(); g.scale(q, q); TOP[day]?.(g, t, w / q); g.restore(); const f = CORNER[what]; if (!f || phone && ["newyear", "valentine", "sint", "king"].includes(what)) return;
-  for (const side of [1, 0]) { const z = q * (day === "halloween" && season == null || ["christmas", "newyear", "valentine", "sint", "king"].includes(day) ? 1 : side ? .68 : day ? .9 : .78); g.save(); if (side) { g.translate(w, 0); g.scale(-z, z); } else g.scale(z, z); f(g, t, side, season, frost); g.restore(); }
+  const what = day || season; g.save(); g.scale(q, q); TOP[day]?.(g, t, w / q); g.restore(); const f = CORNER[what]; if (!f || phone && ["birthday", "newyear", "valentine", "sint", "king"].includes(what)) return;
+  for (const side of [1, 0]) { const z = q * (day === "halloween" && season == null || ["birthday", "christmas", "newyear", "valentine", "sint", "king"].includes(day) ? 1 : side ? .68 : day ? .9 : .78); g.save(); if (side) { g.translate(w, 0); g.scale(-z, z); } else g.scale(z, z); f(g, t, side, season, frost); g.restore(); }
 }

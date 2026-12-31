@@ -62,6 +62,7 @@ Your dashboard can dress up for a holiday and change along with the seasons. Bot
 
 | holiday | shows | on by itself |
 |---|---|---|
+| Birthday | when there is one today in your birthday calendars | yes |
 | Halloween | 24 – 31 October | yes |
 | Sinterklaas | 15 November – 5 December | in the Netherlands |
 | Christmas | 6 – 26 December | yes |
@@ -71,6 +72,8 @@ Your dashboard can dress up for a holiday and change along with the seasons. Bot
 | King's Day | 27 April (26 April when the 27th is a Sunday) | in the Netherlands |
 
 "In the Netherlands" follows the country you set in Home Assistant. Every holiday has its own switch, so you can turn on any of them anywhere.
+
+**Birthdays** come from the calendars you choose below that switch, the same ones as for the [birthday card](cards.md#birthdays). There are balloons, a cake and confetti all day, and the home page says whose birthday it is. On a holiday, the birthday goes first.
 
 **Seasons** bring blossom and flowers in spring, sunflowers in summer, mushrooms and falling leaves in autumn and bare trees in winter.
 

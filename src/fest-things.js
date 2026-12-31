@@ -4,6 +4,8 @@ import { clamp, smooth, lerp, mix, rnd, canvas } from "./land-kit.js";
 import { css, ell, limb } from "./land-life.js";
 export const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, wrap = (v, n) => ((v % n) + n) % n, mul = (c, k) => c.map(v => v * k), W3 = [255, 255, 255];
 export const BULB = [[255, 96, 78], [255, 196, 84], [108, 206, 120], [96, 168, 255], [255, 140, 200]], WARM = [255, 206, 128];
+/** the colours of a birthday */
+export const PARTY = [[236, 84, 112], [250, 190, 70], [78, 166, 228], [112, 196, 128], [176, 122, 220]];
 
 const SPR = new Map();
 export function glow(g, x, y, r, c, a = 1) {
@@ -62,7 +64,7 @@ export function bit(g, kind, x, y, q, a, i, sh, turn) {
   if (kind === "petal" || kind === "rose") { g.fillStyle = S((kind === "rose" ? [[214, 66, 88], [232, 104, 122], [190, 48, 72]] : [[248, 190, 204], [240, 164, 184], [255, 226, 232]])[i % 3]); g.beginPath(); g.moveTo(-q, 0); g.quadraticCurveTo(-q * .2, -q * .95, q, -q * .16); g.quadraticCurveTo(q * .72, 0, q, q * .16); g.quadraticCurveTo(-q * .2, q * .95, -q, 0); g.fill(); }
   else if (kind === "leaf") { const c = [[214, 112, 48], [226, 162, 62], [184, 74, 44], [160, 128, 62]][i % 4]; g.fillStyle = S(c); g.beginPath(); g.moveTo(-q * 1.3, 0); g.quadraticCurveTo(-q * .2, -q * .95, q * 1.2, 0); g.quadraticCurveTo(-q * .2, q * .95, -q * 1.3, 0); g.fill(); g.strokeStyle = S(mul(c, .72)); g.lineWidth = q * .12; g.beginPath(); g.moveTo(-q * 1.7, 0); g.lineTo(q * .9, 0); g.stroke(); }
   else if (kind === "heart") { g.fillStyle = S([[226, 84, 106], [240, 140, 156], [250, 190, 198]][i % 3]); heart(g, 0, 0, q); }
-  else if (kind === "orange" || kind === "gold") { const C = kind === "gold" ? [[250, 208, 106], [255, 236, 180], [222, 168, 70]] : [[244, 130, 36], [250, 160, 64], [244, 130, 36], [206, 60, 56], [250, 250, 248], [60, 92, 164]]; g.fillStyle = S(C[i % C.length]); g.fillRect(-q * .9, -q * .5, q * 1.8, q); }
+  else if (kind === "orange" || kind === "gold" || kind === "party") { const C = kind === "party" ? PARTY : kind === "gold" ? [[250, 208, 106], [255, 236, 180], [222, 168, 70]] : [[244, 130, 36], [250, 160, 64], [244, 130, 36], [206, 60, 56], [250, 250, 248], [60, 92, 164]]; g.fillStyle = S(C[i % C.length]); g.fillRect(-q * .9, -q * .5, q * 1.8, q); }
   else if (kind === "fluff") { g.strokeStyle = css(sh([255, 255, 250], .9), .9); g.lineWidth = q * .12; g.beginPath(); for (let j = 0; j < 7; j++) { const b = -Math.PI * (.1 + j * .133); g.moveTo(0, 0); g.lineTo(cos(b) * q, sin(b) * q); } g.moveTo(0, 0); g.lineTo(0, q * 1.1); g.stroke(); }
   else { g.fillStyle = css(sh([252, 253, 255], .95), .9); ell(g, 0, 0, q * .6, q * .6); }
   g.restore();

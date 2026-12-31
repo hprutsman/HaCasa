@@ -113,6 +113,27 @@ export function partyHat(g, sh, x, y, k, i = 0, tilt = 0) {
   });
 }
 
+/* ---------- a birthday ---------- */
+/** a cake of two layers with burning candles, 56 wide */
+export function cake(g, sh, t, x, y, k, n = 5) {
+  const A = [250, 206, 214], B = [252, 244, 232], at = i => (i - (n - 1) / 2) * 30 / n;
+  screen(g, () => { for (let i = 0; i < n; i++) glow(g, x + at(i) * k, y - 54 * k, 17 * k, [255, 176, 80], .6 + .12 * sin(t * 9 + i * 3)); });
+  fig(g, sh, x, y, k, ({ F, E, C }) => {
+    const box = (c, X, Y, w, h, r) => { g.fillStyle = C(c); g.beginPath(); g.roundRect(X, Y, w, h, r); g.fill(); }, drip = (c, w, Y, m) => { g.fillStyle = C(c, .8); g.beginPath(); g.roundRect(-w - 1, Y, w * 2 + 2, 5.6, 2.8); g.fill(); for (let i = 0; i < m; i++) { g.beginPath(); g.roundRect(-w + i * (w * 2 - 4) / (m - 1), Y + 2, 4, 5.5 + 3.4 * rnd(i, m), 2); g.fill(); } };
+    shade(g, 32); E([214, 220, 230], 0, -1.6, 30, 3); E([244, 247, 250], 0, -2.6, 30, 2.6); box(A, -25, -22, 50, 19.6, 3); g.globalAlpha = .14; box([90, 30, 60], 10, -22, 15, 19.6, 3); g.globalAlpha = 1; drip(B, 25, -23.4, 9);
+    box(B, -17, -38, 34, 16.4, 3); g.globalAlpha = .12; box([90, 60, 40], 7, -38, 10, 16.4, 3); g.globalAlpha = 1; drip(T.PARTY[0], 17, -39.4, 7); for (let i = 0; i < 7; i++) E(T.PARTY[i % 5], -20 + i * 6.7, -7.4 - (i % 2) * 2.6, 1.3);
+    for (let i = 0; i < n; i++) { const X = at(i), f = .88 + .12 * sin(t * 9 + i * 3); box(T.PARTY[(i + 2) % 5], X - 1.2, -49, 2.4, 10.4, .8); E([255, 170, 60], X, -49 - 3.6 * f, 1.7, 3.8 * f); E([255, 242, 190], X, -49 - 2.7 * f, .9, 2.1 * f); }
+  });
+}
+/** a cupcake with one candle, 22 wide; i: which colours */
+export function cupcake(g, sh, t, x, y, k, i = 0) {
+  screen(g, () => glow(g, x, y - 38 * k, 18 * k, [255, 176, 80], .7 + .1 * sin(t * 9 + i)));
+  fig(g, sh, x, y, k, ({ F, E, L }) => {
+    shade(g, 10); F(T.PARTY[(i + 2) % 5], "M-10 -13L10 -13L7.4 0L-7.4 0Z"); L([255, 255, 255], .9, "M-6 -12L-4.6 -1M-2 -12L-1.6 -1M2 -12L1.6 -1M6 -12L4.6 -1"); const c = mix(T.PARTY[i % 5], W3, .55); E(c, 0, -14, 11.4, 4.6); E(mix(c, W3, .3), 0, -18.4, 8.4, 4); E(mix(c, W3, .55), 0, -22, 5, 3.2);
+    for (let j = 0; j < 5; j++) E(T.PARTY[(j + i + 1) % 5], -7 + j * 3.4, -14.4 - (j % 2) * 3.4, .9); F(T.PARTY[(i + 1) % 5], "M-1.1 -34L1.1 -34L1.1 -23L-1.1 -23Z"); E([255, 170, 60], 0, -37.2, 1.7, 3.6); E([255, 242, 190], 0, -36.4, .9, 2);
+  });
+}
+
 /* ---------- Valentine's Day ---------- */
 export function teddy(g, sh, t, x, y, k) {
   const B = [186, 132, 88], D = [160, 108, 70], M = [232, 196, 156], K = [50, 38, 36];

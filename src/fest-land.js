@@ -9,7 +9,7 @@ import * as T from "./fest-things.js";
 import * as F from "./fest-figures.js";
 import { drawPine, farPine } from "./land-art.js";
 const { sin, cos, wrap, mul, W3, BULB, glow, screen, hang, pennant, bit } = T, plain = c => c;
-const ORANGE = [[244, 130, 36], [250, 162, 74]], CREAM = [250, 250, 246];
+const ORANGE = [[244, 130, 36], [250, 162, 74]], CREAM = [250, 250, 246], { PARTY } = T;
 
 /** things that fall or drift over the whole picture, near ones big and few. up: they rise. e: { x0, vw, m, sh, loose, still }, m: the light and the weather (moment in land.js) */
 const AIRY = { petal: 1, leaf: 1, fluff: 1 };
@@ -96,11 +96,14 @@ export function seasonTrees(p) {
   if (o.page) { const at = (p.b.out.way && narrow(p) ? [.02, .56, 1] : [.12, .235, .47, .6, .79, .9].slice(vw < 800 ? 2 : 0)).map(u => far(p, u)).filter(q => q && free(p, q.x)).map((q, i) => [q.x, q.y + 3 + i % 2 * 3]); return at.length ? { far: true, at, buf: tree(74 * clamp(vw / 1400, .7, 1)) } : null; }
   const x = onLeft(p) ? p.x0 + vw * .25 : Math.min(edge(1268, vw), p.x0 + vw * .72); return { at: [[x, o.scene === "lake" ? p.b.out.shore(x) + 16 : p.b.out.ground(x, 640).y]], buf: tree(285 * clamp(vw / 1200, .62, 1), true) };
 }
+/** where the party is on the foreground */
+const PARTY_AT = [.55, .4];
 /** what stands where the animals stop to graze: [x, how far on both sides]. They walk behind it, and look for a spot beside it */
 export function standing(p, trees) {
   const { o } = p, { day, season } = o.fest, L = (trees?.at || []).map(([x]) => [x, o.page ? 16 : o.scene === "lake" ? 34 : 105 * clamp(p.vw / 1200, .62, 1)]), at = (u, d, w) => { const q = spot(p, u, d); L.push([q.x, w * q.k]); };
   if (o.page) { const b = p.b.out.way && BUSY[day]; if (b) for (const u of b[0](p)) L.push([far(p, u).x, day === "halloween" ? 60 : 20]); return L; }
   if (day === "christmas") at(o.scene === "dunes" ? .36 : .58, .2, 92); if (day === "king") at(.31, .1, 40);
+  if (day === "birthday" && o.scene !== "city") at(...PARTY_AT, 110);
   if (o.scene === "lake") for (const [u, d, w] of { sint: [[.34, .72, 70], [.42, .68, 90]], halloween: [[.365, .45, 70], [.62, .5, 40], [.69, .8, 80]], easter: [[.34, .55, 60], [.66, .66, 50]], valentine: [[.315, .5, 60]] }[day] || []) at(u, d, w);   // the shore is narrow: what lies there reaches up to the water
   return L;
 }
@@ -124,7 +127,23 @@ function small(g, t, p, x, y, h, D) {
   const { m } = p; farPine(g, m, x, y, h, .1); for (let i = 0, n = Math.round(h / 3.6); i < n; i++) { const u = .1 + .78 * i / n, w = h * .15 * (1 - u * .9), X = x + (rnd(i, 3) * 2 - 1) * w, Y = y - h * u, c = BULB[i % 5]; if (D > .15) screen(g, () => glow(g, X, Y, 4.6, c, D * (.65 + .35 * sin(t * (1.2 + rnd(i, 4)) + i * 2)))); g.fillStyle = css(mix(mix(c, m.L.haze, .18 * (1 - D)), W3, .3 * D)); ell(g, X, Y, .95, .95); }
   if (D > .15) screen(g, () => glow(g, x, y - h, h * .3, [255, 214, 120], .7 * D)); g.fillStyle = css(T.starCol(m.shade, D)); T.star(g, x, y - h, 1.4 + h * .035);
 }
+/** balloons let go behind the hill, pennants between two of the trees close by, and between the lamps along the quay. col(i): their colours */
+function rising(g, t, p, col) { for (let i = 0; i < 12; i++) { const u = wrap(rnd(i, 1) * 820 + t * (16 + rnd(i, 2) * 12), 820); g.globalAlpha = smooth(0, 90, u); T.balloon(g, p.m.shade, p.x0 + p.vw * (.06 + .88 * rnd(i, 3)) + sin(t * .5 + i) * 18, p.m.hz + 20 - u, .8 + rnd(i, 4) * .7, col(i), t + i); } g.globalAlpha = 1; }
+function flags(g, t, p, col) { if (p.o.scene === "city" || p.o.page) return; const L = p.b.out.trees || [], sh = p.m.shade, l = L[2], r = L[4], A = l ? [l.x, l.y - l.buf.t * .8] : [p.x0 - 10, 620], B = r ? [r.x, r.y - r.buf.t * .8] : [p.x0 + p.vw + 10, 620]; hang(g, A, B, 46, Math.round((B[0] - A[0]) / 34), (x, y, a, i) => pennant(g, x, y, a, 21, 26, css(sh(col(i), .8))), css(sh([120, 100, 90])), t); }
+const quay = (g, t, p, col) => between(p, (a, b) => hang(g, [a, 758], [b, 758], 18, 12, (x, y, r, i) => pennant(g, x, y, r, 13, 16, css(p.m.shade(col(i), .8))), css(p.m.shade([120, 100, 90])), t));
 const DAY = {
+  birthday: {   // a party in the grass: a cake, presents and balloons
+    far: (g, t, p) => rising(g, t, p, i => PARTY[i % 5]),
+    near(g, t, p) {
+      if (p.o.scene === "city") return quay(g, t, p, i => PARTY[i % 5]); if (p.o.page) return; const sh = p.m.shade, q = spot(p, PARTY_AT[0], PARTY_AT[1]), k = q.k;
+      F.tied(g, sh, t, q.x - 62 * k, q.y, 1.5 * k, [[-15, 50, 12, PARTY[0]], [13, 60, 13, PARTY[2]], [0, 36, 11, PARTY[1]]]); T.gift(g, sh, q.x + 54 * k, q.y + 5, 34 * k, 26 * k, PARTY[2], [252, 240, 214]); T.gift(g, sh, q.x + 82 * k, q.y + 7, 23 * k, 36 * k, PARTY[4], [252, 226, 150]); F.cake(g, sh, t, q.x, q.y + 4, 1.4 * k);
+    },
+    front: (g, t, p) => flags(g, t, p, i => PARTY[i % 5]),
+    air(g, t, e) {
+      drift(g, t, e, "party", 46, { v: 46, size: 4.8 }); if (!e.loose || e.still) return;   // over a photo the balloons rise in front of it
+      const h = H + 160, n = Math.round(9 * clamp(e.vw / 1440, .34, 1.4)); g.globalAlpha = e.vw < 700 ? .5 : .85; for (let i = 0; i < n; i++) { const d = rnd(i, 14); T.balloon(g, plain, e.x0 + e.vw * ((i + .2 + .6 * rnd(i, 13)) / n) + sin(t * .5 + i) * 22, H + 60 - wrap(rnd(i, 11) * h + t * (20 + d * 22), h), 1.2 + d * 1.3, PARTY[i % 5], t + i); }
+    },
+  },
   halloween: {
     far(g, t, p) {
       const s = p.m.shade, lit = clamp(p.m.dark * 1.3), h = far(p, .385);
@@ -199,13 +218,13 @@ const DAY = {
     far(g, t, p) {
       const n = wrap(t / 38, 1.6), c = -.12; if (n < 1 && !p.still && p.m.dark < .4 && p.m.cover < .85 && dry(p.m)) { const X = p.x0 - 60 + n * (p.vw + 900), Y = p.m.hz - 250 - n * 60; [[0, [214, 54, 58]], [26, [250, 250, 250]], [52, [58, 92, 180]]].forEach(([dy, col], i) => { const x = X - Math.abs(i - 1) * 34, y = Y + dy, l = g.createLinearGradient(x - 760, 0, x, 0); l.addColorStop(0, css(col, 0)); l.addColorStop(.6, css(p.m.shade(col, .7), .6)); l.addColorStop(1, css(p.m.shade(col, .7), .9)); g.fillStyle = l; g.beginPath(); g.moveTo(x - 14, y); for (let d = 20; d <= 760; d += 40) g.lineTo(x - d, y - d * c * .5 - 2 - d * .016 - sin(d * .03 + i + t * .4) * d * .004); for (let d = 760; d >= 20; d -= 40) g.lineTo(x - d, y - d * c * .5 + 2 + d * .016); g.fill(); g.save(); g.translate(x, y); g.rotate(c * .5); g.fillStyle = css(p.m.shade([84, 92, 110])); g.beginPath(); g.moveTo(17, 0); g.lineTo(2, -2.4); g.lineTo(-9, -9); g.lineTo(-6, -2); g.lineTo(-15, -5); g.lineTo(-13, 0); g.lineTo(-15, 4); g.lineTo(-6, 2); g.lineTo(-5, 8); g.lineTo(3, 2); g.fill(); g.restore(); }); }   // three jets, red, white and blue
       if (p.o.page) { const q = far(p, .5); if (q) for (const u of [.27, .5, .73]) { const z = far(p, u); T.dutchFlag(g, p.m.shade, t + u * 8, z.x, z.y + 2, 62, .46, 1); } } crossing(p, t, 48, 20, (x, y, k, d, flip) => { if (!flip && p.m.dark < .7) F.parade(g, p.m.shade, t, x, y + 2, k * 1.02, d / k); });
-      for (let i = 0; i < 12; i++) { const u = wrap(rnd(i, 1) * 820 + t * (16 + rnd(i, 2) * 12), 820); g.globalAlpha = smooth(0, 90, u); T.balloon(g, p.m.shade, p.x0 + p.vw * (.06 + .88 * rnd(i, 3)) + sin(t * .5 + i) * 18, p.m.hz + 20 - u, .8 + rnd(i, 4) * .7, i % 5 === 4 ? CREAM : ORANGE[0], t + i); } g.globalAlpha = 1; },
+      rising(g, t, p, i => i % 5 === 4 ? CREAM : ORANGE[0]); },
     water(g, t, p) { const city = p.o.scene === "city"; for (let i = 0; i < 3; i++) { const w = p.vw + 260, x = p.x0 - 130 + wrap(rnd(i, 6) * w + t * (9 + i * 3), w), y = city ? 742 + i * 13 : p.o.page ? 626 + i * 5 : 700 + i * 22, k = city ? 1 : p.o.page ? .45 : .9; g.save(); g.translate(x, y + sin(t * 1.3 + i) * .9); g.scale(k, k); T.partyBoat(g, p.m.shade, t, i); g.restore(); } },
     near(g, t, p) {
-      const { m, o } = p, sh = m.shade; if (o.scene === "city") { (p.b.out.lamps || []).forEach((x, i) => T.dutchFlag(g, sh, t + i, x, 800, 84, .62, 1)); between(p, (a, b) => hang(g, [a, 758], [b, 758], 18, 12, (x, y, r, i) => pennant(g, x, y, r, 13, 16, css(sh(ORANGE[i % 2], .8))), css(sh([120, 100, 90])), t)); return; }
+      const { m, o } = p, sh = m.shade; if (o.scene === "city") { (p.b.out.lamps || []).forEach((x, i) => T.dutchFlag(g, sh, t + i, x, 800, 84, .62, 1)); quay(g, t, p, i => ORANGE[i % 2]); return; }
       if (o.page) return; const q = spot(p, .31, .1); T.dutchFlag(g, sh, t, q.x, q.y, 210 * q.k, 1.15 * q.k, 1);
     },
-    front(g, t, p) { if (p.o.scene === "city" || p.o.page) return; const L = p.b.out.trees || [], sh = p.m.shade, l = L[2], r = L[4], A = l ? [l.x, l.y - l.buf.t * .8] : [p.x0 - 10, 620], B = r ? [r.x, r.y - r.buf.t * .8] : [p.x0 + p.vw + 10, 620]; hang(g, A, B, 46, Math.round((B[0] - A[0]) / 34), (x, y, a, i) => pennant(g, x, y, a, 21, 26, css(sh(i % 6 === 5 ? CREAM : ORANGE[i % 2], .8))), css(sh([120, 100, 90])), t); },
+    front: (g, t, p) => flags(g, t, p, i => i % 6 === 5 ? CREAM : ORANGE[i % 2]),
     air(g, t, e) { drift(g, t, e, "orange", 40, { v: 46, size: 4.8 }); },
   },
   sint: {
@@ -253,6 +272,7 @@ const flat = (g, c, f) => { g.fillStyle = css(c); f(); };
 const STICKER = {
   halloween: (g, x, y, r, i, t, aura) => i % 2 ? T.bat(g, x, y, r * 1.25, .3, "rgb(46,38,62)") : T.pumpkin(g, plain, x, y + r * .8, r, 1, 1, t, i, aura),   // literal: drawn scene
   christmas(g, x, y, r, i, t, aura) { const c = BULB[i % 5]; if (aura) glow(g, x, y, r * 2.4, c, .6); flat(g, c, () => ell(g, x, y + r * .1, r * .62, r * .84)); flat(g, [60, 66, 62], () => g.fillRect(x - r * .26, y - r * 1.06, r * .52, r * .4)); g.globalAlpha = .65; flat(g, W3, () => ell(g, x - r * .2, y - r * .2, r * .13, r * .26)); },
+  birthday: (g, x, y, r, i) => i % 4 ? pennant(g, x, y - r * .9, 0, r * 1.7, r * 2, css(PARTY[i % 5])) : (flat(g, PARTY[i / 4 % 5], () => { ell(g, x, y - r * .1, r * .78, r * .96); T.poly(g, g.fillStyle, [x - r * .2, y + r * 1.1], [x, y + r * .7], [x + r * .2, y + r * 1.1]); }), flat(g, W3, () => { g.globalAlpha = .6; ell(g, x - r * .28, y - r * .45, r * .14, r * .28, .3); g.globalAlpha = 1; })),
   newyear: (g, x, y, r, i) => flat(g, [[244, 190, 74], [252, 226, 150]][i % 2], () => T.star(g, x, y, r)),
   valentine: (g, x, y, r, i) => flat(g, [[222, 76, 98], [244, 150, 164]][i % 2], () => T.heart(g, x, y, r * .86)),
   easter: (g, x, y, r, i) => T.egg(g, plain, x, y + r, r * .78, i + 1),

@@ -426,7 +426,7 @@ export function renderSettings(p) {
 
     dyn: () => dynSettings(p, d, { grp, fdiv, number, set }),
     saver: () => saverSettings(p, d, { grp, fdiv, number, set }),
-    fest: () => festSettings(p, d, { grp, set }),
+    fest: () => festSettings(p, d, { grp, fdiv, set }),
 
     dev: () => html`
       ${grp(t("Kaartstandaarden"), () => defaultsGrid(p, d), { bare: true, wide: true, foot: t("tik op een kaart om de standaard voor die soort in te stellen; per kaart aan te passen via ⋯ in de popup") })}

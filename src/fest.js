@@ -9,6 +9,7 @@ import { motionOn } from "./motion.js";
 import { clamp, freezing } from "./land-kit.js";
 import { moment } from "./land.js";
 import { weatherOf } from "./outside.js";
+import { eventDay } from "./extras2.js";
 import { festLoose, garland, sticker } from "./fest-land.js";
 import { festCorners } from "./fest-cards.js";
 import "./fest-row.js";
@@ -36,12 +37,17 @@ const DAYS = {
   king: { in: (n, d) => n === 400 + kings(d.getFullYear()), top: () => true, at: y => new Date(y, 3, kings(y)), nl: true },
 };
 export const HOLIDAYS = Object.keys(DAYS);
-export const holidayName = k => ({ halloween: t("Halloween"), sint: t("Sinterklaas"), christmas: t("Kerst"), newyear: t("Oud en nieuw"), valentine: t("Valentijnsdag"), easter: t("Pasen"), king: t("Koningsdag") })[k];
+/** a birthday: no fixed date, but the birthday calendars (home.birthdays, the same ones as the birthday card). It goes before a holiday: that comes back every year for everyone */
+DAYS.birthday = { in: () => false, top: () => true, at: () => new Date() };
+export const FESTS = ["birthday", ...HOLIDAYS];
+/** whose birthday it is today: the titles of those events */
+const birthdays = p => [...new Set((p.birthdayEvents || []).filter(ev => eventDay(ev) === 0).map(ev => ev.summary).filter(Boolean))];
+export const holidayName = k => ({ birthday: t("Verjaardag"), halloween: t("Halloween"), sint: t("Sinterklaas"), christmas: t("Kerst"), newyear: t("Oud en nieuw"), valentine: t("Valentijnsdag"), easter: t("Pasen"), king: t("Koningsdag") })[k];
 /** the next time this holiday comes round, from `now` (today counts) */
 export const holidayNext = (k, now = new Date()) => { const y = now.getFullYear(), d = mid(DAYS[k].at(y)); return d >= mid(now) ? d : mid(DAYS[k].at(y + 1)); };
-export const holidayWhen = k => ({ halloween: t("24 – 31 oktober"), sint: t("15 november – 5 december"), christmas: t("6 – 26 december"), newyear: t("31 december en 1 januari"), valentine: t("14 februari"), easter: t("Goede Vrijdag – tweede paasdag"), king: t("27 april") })[k];
+export const holidayWhen = k => ({ birthday: t("als er vandaag iemand jarig is"), halloween: t("24 – 31 oktober"), sint: t("15 november – 5 december"), christmas: t("6 – 26 december"), newyear: t("31 december en 1 januari"), valentine: t("14 februari"), easter: t("Goede Vrijdag – tweede paasdag"), king: t("27 april") })[k];
 export const seasonName = s => [t("Winter"), t("Lente"), t("Zomer"), t("Herfst")][s];
-const wish = k => ({ halloween: t("Fijne Halloween"), sint: t("Fijne Sinterklaas"), christmas: t("Fijne kerst"), newyear: t("Gelukkig nieuwjaar"), valentine: t("Fijne Valentijnsdag"), easter: t("Vrolijk Pasen"), king: t("Fijne Koningsdag") })[k];
+const wish = k => ({ birthday: t("Fijne verjaardag"), halloween: t("Fijne Halloween"), sint: t("Fijne Sinterklaas"), christmas: t("Fijne kerst"), newyear: t("Gelukkig nieuwjaar"), valentine: t("Fijne Valentijnsdag"), easter: t("Vrolijk Pasen"), king: t("Fijne Koningsdag") })[k];
 
 /** is this holiday switched on? Sinterklaas and King's Day only by themselves when Home Assistant is set to the Netherlands */
 export const holidayOn = (p, f, k) => f?.day?.[k] ?? (!DAYS[k].nl || p.hass?.config?.country === "NL");
@@ -61,7 +67,7 @@ export function festAt(p) {
 export function festOf(p, where) {
   const f = p.config?.fest, w = trying(p), lat = homeAt(p)[0]; if (!w && (!f || f[where] === false)) return null; if (w && f?.[where] === false) return null;
   const d = festAt(p) || new Date(), n = (d.getMonth() + 1) * 100 + d.getDate();
-  const day = w ? (DAYS[w] ? w : undefined) : f.days ? HOLIDAYS.find(k => holidayOn(p, f, k) && DAYS[k].in(n, d)) : undefined, season = (w ? !DAYS[w] || f?.seasons : f.seasons) ? seasonOf(d, lat) : undefined;
+  const day = w ? (DAYS[w] ? w : undefined) : f.days ? holidayOn(p, f, "birthday") && birthdays(p).length ? "birthday" : HOLIDAYS.find(k => holidayOn(p, f, k) && DAYS[k].in(n, d)) : undefined, season = (w ? !DAYS[w] || f?.seasons : f.seasons) ? seasonOf(d, lat) : undefined;
   return day || season != null ? { day, season, top: day ? DAYS[day].top(n, d) : undefined } : null;
 }
 /** the same for a landscape's settings (saver-land.js) */
@@ -107,8 +113,8 @@ export const festTop = p => { const o = festOf(p, "corners"); return o ? tag("fe
 export const festGarland = p => { const o = festOf(p, "bar"); return o?.day ? tag("festgar", "garland", { day: o.day, still: still(p) }) : nothing; };
 /** on the house mark, on a holiday */
 export const festHat = p => { const o = festOf(p, "home"); return o?.day ? tag("festhat", "hat", { day: o.day, still: still(p) }) : nothing; };
-/** in the date line of the home page: the name of the holiday, on the day itself, or of the season */
-export const festDate = p => { const o = festOf(p, "home"); if (!o) return nothing; const name = o.day ? o.top ? holidayName(o.day) : "" : seasonName(o.season); return name ? html`<i class="dt"></i><span>${name}</span>` : nothing; };
+/** in the date line of the home page: the name of the holiday, on the day itself (whose birthday it is), or of the season */
+export const festDate = p => { const o = festOf(p, "home"); if (!o) return nothing; const who = o.day === "birthday" ? birthdays(p) : [], name = who.length ? who.slice(0, 2).join(" · ") + (who.length > 2 ? ` +${who.length - 2}` : "") : o.day ? o.top ? holidayName(o.day) : "" : seasonName(o.season); return name ? html`<i class="dt"></i><span>${name}</span>` : nothing; };
 /** the greeting on the day itself, else "" */
 export const festWish = p => { const o = festOf(p, "home"); return o?.day && o.top ? wish(o.day) : ""; };
 /** one sticker, for the settings */
